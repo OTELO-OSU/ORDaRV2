@@ -4,6 +4,21 @@ on:
   push:
   pull_request:
 
+env:
+  ALTCHA_HMAC_KEY: ${{secrets.ALTCHA_HMAC_KEY}}
+  APP_SECRET: ${{secrets.APP_SECRET}}
+  DATACITE_PASSWORD: ${{secrets.DATACITE_PASSWORD}}
+  DATACITE_USERNAME: ${{secrets.DATACITE_USERNAME}}
+  ELASTIC_PASSWORD: ${{secrets.ELASTIC_PASSWORD}}
+  EMBEDDING_ES_PASSWORD: ${{secrets.EMBEDDING_ES_PASSWORD}}
+  EMBEDDING_HMAC_SECRET: ${{secrets.EMBEDDING_HMAC_SECRET}}
+  JWT_PASSPHRASE: ${{secrets.JWT_PASSPHRASE}}
+  JWT_PUBLIC_KEY: ${{secrets.JWT_PUBLIC_KEY}}
+  ADMIN_EMAIL: ${{vars.ADMIN_EMAIL}}
+  EMBEDDING_URL: ${{vars.EMBEDDING_URL}}
+  TRUSTED_PROXIES: ${{vars.TRUSTED_PROXIES}}
+  UPLOAD_DIR: ${{vars.UPLOAD_DIR}}
+
 jobs:
   backend-tests:
     runs-on: ubuntu-latest
