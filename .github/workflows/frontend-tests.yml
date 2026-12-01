@@ -3,11 +3,11 @@ name: Frontend tests
 on:
   push:
     paths:
-      - "frontend/**"
+      - "front/**"
       - ".github/workflows/frontend-tests.yml"
   pull_request:
     paths:
-      - "frontend/**"
+      - "front/**"
       - ".github/workflows/frontend-tests.yml"
 
 jobs:
