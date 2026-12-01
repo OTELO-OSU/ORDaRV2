@@ -1,0 +1,35 @@
+parameters:
+    oai.base_url: '%env(resolve:OAI_BASE_URL)%'
+    oai.repository_name: '%env(resolve:OAI_REPOSITORY_NAME)%'
+    oai.repository_id: '%env(resolve:OAI_REPOSITORY_ID)%'
+    oai.admin_email: '%env(resolve:OAI_ADMIN_EMAIL)%'
+    oai.elasticsearch_url: '%env(resolve:ELASTICSEARCH_BASE_URL)%'
+    oai.elasticsearch_user: '%env(resolve:ELASTICSEARCH_USER)%'
+    oai.elasticsearch_password: '%env(resolve:ELASTIC_PASSWORD)%'
+    oai.elasticsearch_index: '%env(resolve:OAI_ES_INDEX)%'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        public: false
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/Kernel.php'
+
+    App\Service\BackendHarvestService:
+        arguments:
+            $elasticsearchUrl: '%oai.elasticsearch_url%'
+            $elasticsearchUser: '%oai.elasticsearch_user%'
+            $elasticsearchPassword: '%oai.elasticsearch_password%'
+            $indexName: '%oai.elasticsearch_index%'
+            $repositoryId: '%oai.repository_id%'
+
+    App\Controller\OaiController:
+        arguments:
+            $baseUrl: '%oai.base_url%'
+            $repositoryName: '%oai.repository_name%'
+            $adminEmail: '%oai.admin_email%'
+            $tokenSecret: '%env(resolve:APP_SECRET)%'

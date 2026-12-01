@@ -1,0 +1,11 @@
+| Number | Tutorial | Description | Vue file | Least privileged role needed |
+| --- | --- | --- | --- | --- |
+1|Start a Search | Learn what type of searches you can perform on ORDaR and how to do it.| searchTutorial.vue | no role |
+2|Go through the results of a search | Learn about the different options available when browsing search results.| resultsTutorial.vue | no role |
+3|Create a Dataset | Learn how to create and upload a dataset on ORDaR.| addDatasetTutorial.vue | user |
+4|Manage your account | A quick guide about how to edit your account information and manage your subscriptions.| accountTutorial.vue | user |
+5|Manage Your Datasets | Everything you need to know about managing your datasets on ORDaR.| manageDatasetTutorial.vue | user |
+6|Look at a dataset | A guide about the different fonctionnalities of the dataset visualization page.| visuTutorial.vue | no role |
+7|The admin panel | A tour of the admin panel and its different functionalities.| adminTutorial.vue | admin |
+8|The reviews system | Learn how to review datasets and manage reviews on ORDaRv2.| reviewTutorial.vue | reviewer |
+9|The authors page | Everything you need to know about the authors page and its functionalities.| authorTutorial.vue | no role |

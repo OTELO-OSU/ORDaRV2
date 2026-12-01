@@ -1,0 +1,78 @@
+# Application-level quotas (per IP / per account) for endpoints identified as
+# brute-force, credential-stuffing, mail-abuse, or external-service-cost risks.
+# See App\Service\RateLimitGuard for how these are enforced and logged.
+framework:
+    rate_limiter:
+        # POST /api/login - brute force / credential stuffing
+        login_ip:
+            policy: 'sliding_window'
+            limit: 20
+            interval: '15 minutes'
+        login_account:
+            policy: 'sliding_window'
+            limit: 5
+            interval: '15 minutes'
+
+        # POST /api/reset-password - sends an email
+        reset_password_ip:
+            policy: 'sliding_window'
+            limit: 10
+            interval: '1 hour'
+        reset_password_account:
+            policy: 'sliding_window'
+            limit: 3
+            interval: '1 hour'
+
+        # POST /api/signup - creates an account and sends a validation email
+        signup_ip:
+            policy: 'sliding_window'
+            limit: 10
+            interval: '1 hour'
+
+        # POST /api/sendValidationMail - resends a validation email
+        mail_validation_ip:
+            policy: 'sliding_window'
+            limit: 5
+            interval: '1 hour'
+        mail_validation_account:
+            policy: 'sliding_window'
+            limit: 3
+            interval: '1 hour'
+
+        # POST /api/message, /api/message/request - user-to-user emails
+        contact_message_ip:
+            policy: 'sliding_window'
+            limit: 20
+            interval: '1 hour'
+        contact_message_account:
+            policy: 'sliding_window'
+            limit: 10
+            interval: '1 hour'
+
+        # POST /api/chatbot - expensive external LLM + RAG calls
+        chatbot_account:
+            policy: 'sliding_window'
+            limit: 20
+            interval: '1 minute'
+        chatbot_ip:
+            policy: 'sliding_window'
+            limit: 30
+            interval: '1 minute'
+
+        # Semantic/category/map search - Elasticsearch KNN + embedding service cost
+        search_ip:
+            policy: 'sliding_window'
+            limit: 60
+            interval: '1 minute'
+
+        # /api/data/requestOpenAccess Open Access requests - limit the number of access requests per IP and per account
+        access_ip:
+            policy: sliding_window
+            limit: 10
+            interval: '10 minutes'
+
+        # /api/data/requestOpenAccess Open Access requests - limit the number of access requests per account
+        access_account:
+            policy: sliding_window
+            limit: 5
+            interval: '24 hours'

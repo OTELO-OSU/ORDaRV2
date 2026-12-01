@@ -1,0 +1,48 @@
+FROM python:3.15-slim
+
+# Set working directory
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    gcc \
+    g++ \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Python dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt
+
+# Copy embedding script
+COPY embedding.py log_filters.py uvicorn_log_config.json ./
+
+COPY --from=tianon/gosu:latest /gosu /usr/local/bin/gosu
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+# Create the cache dir, the log dir and the non-root user
+RUN useradd --system --create-home --uid 10001 appuser \
+    && mkdir -p /model-cache /var/log/embedding \
+    && chown -R appuser:appuser /model-cache /app /var/log/embedding
+
+# Pin the model cache location and the model revision so the model is
+# downloaded once, at build time, and never re-fetched at runtime.
+ARG EMBEDDING_MODEL_REVISION
+ENV HF_HOME=/model-cache \
+    TRANSFORMERS_CACHE=/model-cache \
+    SENTENCE_TRANSFORMERS_HOME=/model-cache \
+    EMBEDDING_MODEL_REVISION=${EMBEDDING_MODEL_REVISION}
+
+USER appuser
+
+RUN python -c "\
+from sentence_transformers import SentenceTransformer; \
+SentenceTransformer('paraphrase-multilingual-MiniLM-L12-v2', revision='${EMBEDDING_MODEL_REVISION}')"
+
+# Expose port
+EXPOSE 8001
+
+USER root
+EXPOSE 8001
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["uvicorn", "embedding:app", "--host", "0.0.0.0", "--port", "8001", "--log-config", "/app/uvicorn_log_config.json"]

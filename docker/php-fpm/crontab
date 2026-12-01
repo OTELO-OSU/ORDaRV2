@@ -1,0 +1,4 @@
+0 1 * * * cd /var/www/backend && php bin/console app:release-due-embargoes --no-interaction >> /var/www/backend/var/log/embargo-release.log 2>&1
+5 0 1 JAN,JUN * cd /var/www/backend && php bin/console app:update-entity-ror-ids --no-interaction >> /var/www/backend/var/log/ror-sync.log 2>&1
+0 2 * * * /var/www/backend/db_backup.sh >> /var/www/backend/var/log/db-backup.log 2>&1
+0 3 * * * cd /var/www/backend && php bin/console app:refresh-dataset-publications --limit=40 --max-candidates=3 --min-budget-usd=0.03 >> /var/www/backend/var/log/pub-sync.log 2>&1

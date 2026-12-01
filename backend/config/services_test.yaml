@@ -1,0 +1,4 @@
+services:
+  fos_elastica.listener.data:
+        class: App\Tests\Stub\NoopElasticaListener
+        tags: ['doctrine.event_subscriber']

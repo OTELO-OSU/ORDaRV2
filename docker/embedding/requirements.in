@@ -1,0 +1,8 @@
+# Keep the client compatible with the deployed Elasticsearch 8.x servers.
+elasticsearch>=8.19.3,<9
+fastapi
+numpy
+pydantic
+sentence-transformers
+slowapi
+uvicorn

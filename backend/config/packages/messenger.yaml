@@ -1,0 +1,25 @@
+framework:
+  messenger:
+    transports:
+      async_datacite:
+        dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+        options: { queue_name: dataset_datacite }
+        retry_strategy: { max_retries: 5, delay: 2000, multiplier: 3 }
+      async_mail:
+        dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+        options: { queue_name: dataset_mail }
+        retry_strategy: { max_retries: 3 }
+      async_notify:
+        dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+        options: { queue_name: dataset_notify }
+      async_index:
+        dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+        options: { queue_name: dataset_index }
+        retry_strategy: { max_retries: 5 }
+    routing:
+      App\Message\RegisterDataciteMessage: async_datacite
+      App\Message\SendDatasetMailMessage: async_mail
+      App\Message\NotifySubscribersMessage: async_notify
+      App\Message\UpdateEmbeddingMessage: async_index
+      App\Message\UpdateDataciteMessage: async_datacite
+      

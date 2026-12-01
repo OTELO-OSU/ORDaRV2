@@ -1,0 +1,100 @@
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+    app.facet_fields: ['category', 'auteurs', 'institution', 'access_type', 'file_type', 'sample_type', 'keywords']
+    app.facet_field_map:
+        category: 'category'
+        auteurs: 'metadata.auteur'
+        institution: 'metadata.auteur.institution'
+        access_type: 'metadata.accessType'
+        title: 'metadata.title'
+        sample_type: 'metadata.sampleType'
+        keywords: 'metadata.keywords'
+    app.semantic_min_score: '%env(float:SEMANTIC_MIN_SCORE)%'
+    app.embedding_url: '%env(string:EMBEDDING_URL)%'
+    app.chatbot_url: '%env(string:CHATBOT_URL)%'
+    app.rag_url: '%env(string:EMBEDDING_BASE_URL)%'
+    noreply: 'noreply@univ-lorraine.fr'
+    frontend_link: '%env(FRONTEND_LINK)%'
+    admin_email: '%env(string:ADMIN_EMAIL)%'
+    email_logo: 'http://localhost:5173/images/logo.png'
+    orcid_id: '%env(string:ORCID_CLIENT_ID)%'
+    orcid_secret: '%env(string:ORCID_CLIENT_SECRET)%'
+    orcid_redirect_uri: '%env(string:ORCID_CLIENT_REDIRECT_URI)%'
+    orcid_domain: '%env(string:ORCID_DOMAIN)%'
+    albertApiKey: '%env(string:ALBERT_APIKEY)%'
+    albertModelId: '%env(string:ALBERT_MODEL_ID)%'
+
+services:
+    FOS\ElasticaBundle\Finder\PaginatedFinderInterface: '@fos_elastica.finder.data'
+    # default configuration for services in *this* file
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your services.
+        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+        bind:
+            # Named rate limiter factories (config/packages/rate_limiter.yaml), injected by
+            # constructor parameter name into the controllers that enforce quotas.
+            Symfony\Component\RateLimiter\RateLimiterFactory $loginIpLimiter: '@limiter.login_ip'
+            Symfony\Component\RateLimiter\RateLimiterFactory $loginAccountLimiter: '@limiter.login_account'
+            Symfony\Component\RateLimiter\RateLimiterFactory $resetPasswordIpLimiter: '@limiter.reset_password_ip'
+            Symfony\Component\RateLimiter\RateLimiterFactory $resetPasswordAccountLimiter: '@limiter.reset_password_account'
+            Symfony\Component\RateLimiter\RateLimiterFactory $signupIpLimiter: '@limiter.signup_ip'
+            Symfony\Component\RateLimiter\RateLimiterFactory $mailValidationIpLimiter: '@limiter.mail_validation_ip'
+            Symfony\Component\RateLimiter\RateLimiterFactory $mailValidationAccountLimiter: '@limiter.mail_validation_account'
+            Symfony\Component\RateLimiter\RateLimiterFactory $contactMessageIpLimiter: '@limiter.contact_message_ip'
+            Symfony\Component\RateLimiter\RateLimiterFactory $contactMessageAccountLimiter: '@limiter.contact_message_account'
+            Symfony\Component\RateLimiter\RateLimiterFactory $chatbotAccountLimiter: '@limiter.chatbot_account'
+            Symfony\Component\RateLimiter\RateLimiterFactory $chatbotIpLimiter: '@limiter.chatbot_ip'
+            Symfony\Component\RateLimiter\RateLimiterFactory $searchIpLimiter: '@limiter.search_ip'
+            Symfony\Component\RateLimiter\RateLimiterFactory $IpLimiter: '@limiter.access_ip'
+            Symfony\Component\RateLimiter\RateLimiterFactory $mailLimiter: '@limiter.access_account'
+            string $hmacKey: '%env(string:ALTCHA_HMAC_KEY)%'
+
+    # makes classes in src/ available to be used as services
+    # this creates a service per class whose id is the fully-qualified class name
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    App\Service\SearchService:
+        arguments:
+            $facetFields: '%app.facet_fields%'
+            $facetFieldMap: '%app.facet_field_map%'
+            $defaultMinScore: '%app.semantic_min_score%'
+            $versionFinder: '@fos_elastica.finder.versions'
+            $finder: '@fos_elastica.finder.data'
+            $userFinder: '@fos_elastica.finder.users'
+
+    App\Service\UserDomainFinder:
+        arguments:
+            $usersIndex: '@fos_elastica.index.users'
+
+    App\Service\AutocompletionService:
+        arguments:
+            $finder: '@fos_elastica.finder.data'
+            $userFinder: '@fos_elastica.finder.users'
+
+    App\Service\EarthPortalAnnotatorService:      
+
+    App\Service\ChatbotService:
+        arguments:
+            $chatbotUrl: '%app.chatbot_url%'
+            $ragUrl: '%app.rag_url%'
+            $topK: 4
+
+    App\Command\DocsIngestCommand:
+        arguments:
+            $ragUrl: '%app.rag_url%'
+
+    App\Service\EmbeddingTokenService:
+        arguments:
+            $hmacSecret: '%env(string:EMBEDDING_HMAC_SECRET)%'
+
+    # (messenger removed) additional explicit service tags removed
+        

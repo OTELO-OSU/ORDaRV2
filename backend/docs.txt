@@ -1,0 +1,312 @@
+## Navigation and Page Links
+The ORDARv2 platform organizes its main functions across a fixed set of URLs.
+The home page is located at "/" and serves as the entry point for starting a new search.
+The search page itself is found at "/".
+Each individual dataset has its own visualization page, reachable at "/data/show/{DOI}", where {DOI} is the dataset's unique identifier.
+Users with a completed profile role can add a new dataset via "/add-dataset", while an existing dataset can be modified at "/data/edit/{id}".
+Personal account settings are managed from "/profile".
+Administrative functions are available at "/administration" for users with admin roles, and the dataset review workflow is accessible at "/review" for users with review or admin roles.
+General help content lives under "/tutorials", the contact form is at "/contact", and static informational pages are available at "/terms", "/about", and "/cookies".
+
+## Tutorials Overview
+The platform provides nine numbered tutorials covering the main user workflows, each accessible at "/tutorials/{number}".
+Tutorial 1 explains how to start a search, tutorial 2 covers navigating search results, tutorial 3 walks through creating a dataset, tutorial 4 explains how to manage a user account, and tutorial 5 covers managing existing datasets.
+Tutorial 6 describes the dataset visualization page, tutorial 7 explains the admin panel, tutorial 8 documents the review system, and tutorial 9 introduces the author page.
+
+## How to access the Add Dataset form
+Click the "Add dataset" button on the right of the navigation bar to open the form.
+If you cannot access the page, check your profile: you need both your ORCID number and institution filled in, plus the "completed" role. If your information is complete but you still see no role, an admin needs to grant you one; if you have "completed" plus another role and still can't access it, contact support through the contact button in the footer.
+The form, its mandatory-field gauge, metadata help, draft saving, and keyword suggestions are described in the sections below.
+If you want to upload a dataset using a draft, you need to first edit the draft. On the edit page you will see a 'submit dataset' button that will make your draft an uploaded dataset.
+
+## How to fill out the dataset form
+Fields marked with a red * are required. A gauge on the right of the panel shows what percentage of required fields in each section are filled.
+You cannot submit the form if the title duplicates an existing dataset's title — an error will let you view the existing dataset instead. A duplicate file name shows a similar warning but does not block submission.
+A lot of file formats are accepted, but only PDF, PNG, TXT, JPEG, and XLS can be previewed online. The only accepted coordinate system for sampling points is WGS84 Greenwich.
+Some fields have default values you can change as needed. Read the instructions at the top of the form before submitting.
+
+## How to use metadata help / metadata template
+Click "automatically load metadata" on the Add Dataset form to open the metadata source window.
+This window has three tabs: "similar datasets" (datasets matching what you've typed in the title/description so far), "your datasets" (datasets you've already uploaded), and "import template" (import metadata from a JSON file).
+After choosing a source with the "choose" button, you can pick, field by field, whether to keep your current form value or the one from the source.
+You can export a template as a JSON file from the "similar datasets" or "your datasets" tabs, edit it locally, and re-import it via "import template".
+
+## How to save a draft
+On the Add Dataset form, click "save draft" at the bottom, or simply wait 5 seconds after your last edit — a draft saves automatically as you type.
+You can resume editing a saved draft anytime from your profile page.
+Note: this auto-save behavior applies only when creating a new dataset. If you are editing an existing (already published) dataset, changes are NOT saved automatically.
+If you want to upload a dataset using a draft, you need to first edit the draft. On the edit page you will see a 'submit dataset' button that will make your draft an uploaded dataset.
+
+## How to use keyword suggestions / earth data portal
+On the Add Dataset form's keywords field, there are two ways to get suggestions: start typing to trigger an autocomplete menu, or click "suggest keywords" next to the field to open a list of suggestions generated from what you've typed in the title, subtitle, and description.
+Click a suggested keyword to add it; click it again to remove it.
+Keywords are suggested via the Earthdata portal API.
+
+## How to create an account
+Click "sign in" in the top right corner. You can sign up via ORCID, via your institution (federation), or by filling in a form directly.
+ORCID and federation sign-up open a login window for that service and automatically create your ORDAR account; you'll still need to fill in a few missing details afterward. Only the direct form sign-up requires you to set a password — ORCID/federation accounts log in via that service instead.
+After signing up, you'll receive a confirmation email. You must validate your email and then wait for an admin to approve your account before you can log in. Check your profile page afterward for any missing information.
+
+## What if I didn't receive the validation email?
+Check your spam folder first. If it's still missing, go to the login page and click "Did not receive validation email? Resend validation email" to get a new one.
+If the new email's link still doesn't work, you likely entered an incorrect email address during sign-up and will need to restart the sign-up process.
+
+## How to change your user information
+Go to your profile page (via the profile button in the top right, next to logout button) and open the "profile" dropdown menu. There you can edit your details by directly clicking on the information, see your assigned roles, and check your email verification and account approval status.
+You can also change your password (only if your account isn't linked to ORCID or federation) and link or unlink your account from ORCID.
+
+## What if I lost my password?
+If you're logged in: open the profile dropdown menu and click "reset your password" at the bottom.
+If you're logged out: on the login page, click "Forgot your password? Reset it."
+Both options send an email with a link to a page where you can set a new password.
+
+## Why can't I add a dataset?
+You need the "completed" role plus at least one other role (user, reviewer, or scientific officer) to access the Add Dataset page.
+The "completed" role requires your ORCID number and institution to be filled in on your profile page. If those are filled in but you have no role at all, you must wait for an admin to assign one. If you have "completed" plus another role and still can't access the page, contact support via the contact button in the footer.
+
+## Where can I find my datasets?
+Go to your profile page and open the "My Datasets" section to see all datasets you've created, with options to view or edit each one.
+The "find more datasets" button helps you locate datasets you're a listed author on that may have been created before you had an account — from there you can view them or request authorship.
+
+## What does a subscription do?
+Subscribing to an author or a scientific domain sends you an email notification whenever a new dataset from that author, or in that domain, is published.
+
+## How to subscribe or unsubscribe
+From an author's page, use the "subscribe"/"unsubscribe" button under their name (reach their page via author search, or by clicking their name in a dataset's "contributors" panel).
+Alternatively, go to your profile's "subscription" panel to see all your subscriptions. Use the crossed-out bell icon to unsubscribe, or the eye icon to jump to the author's page or a scientific-domain search. Use "add subscription" to subscribe to a new author or domain from here.
+
+## How do I see who is subscribed to me?
+Go to your profile's "subscription" panel and click "see subscribers" below the subscriptions table to see the list of users subscribed to you. Click a name to view their author page.
+
+## How to link/unlink your account to ORCID or your institution (renater)
+Simplest way: log in using the ORCID or institution button on the sign-up/login page — this automatically links your existing account, as long as you use the same email address on both sides.
+Alternatively, from your profile's "profile" dropdown, click "link to ORCID" and log into ORCID to link your account.
+Once linked, you can log in with ORCID or your institution instead of a password. 
+This will not change in any way the institution listed in your profile information.
+
+## How to edit a dataset
+Open the dataset's page (via search results (clicking on a result card) or any dataset list), then click "manage dataset" and "Edit." Available buttons depend on your role and the dataset's status.
+Editing takes you back to the dataset form. Editing a dataset that isn't a draft creates a new version — be aware that a new major version generates a new DOI. New versions are triggered specifically by changes to measurements, sampling points, or files.
+
+## How to manage access to a closed (private) dataset
+Open the dataset's page, then "manage dataset" → "manage access."
+Here you can see everyone with access and revoke it (except for reviewer and admins that will not be on the list), view existing access tokens (visible within the shareable dataset link), and generate a new access link/token to share with anyone, even without an ORDAR account.
+Remember that reviewers will automatically have access to your dataset even close so you don't need to share your dataset with them.
+
+## How to request access to a closed dataset
+On the dataset's visualization page, if a request-access button is shown (it's hidden if you already have access or the dataset is open), clicking it will ask permission to the authors to have access to dataset.
+Once accepted, it either grants access immediately (if logged in) or issues you an access token.
+If you don't have an account, you'll receive the token via email as a link. Note: requesting access without an account shares your email with all authors of the dataset.
+
+## How to delete a dataset
+Open the dataset's page, then "manage dataset" → "Ask for delete." This submits a deletion request for administrators to review and approve or deny.
+
+## How to delete a draft
+Open the draft's page, then "manage dataset" → "Delete draft." This immediately and permanently deletes the draft and its data — there is no review step and no undo.
+
+## How to see what needs review
+Click "review" in the navigation bar to open the reviewing dashboard. You get an email notification whenever a new dataset is created in your scientific domain.
+A counter next to the "review" button shows pending items and disappears once you open the page. The dashboard is split into unreviewed and reviewed datasets, and you can search within it.
+
+## How to review a dataset
+From the reviewing dashboard, click the eye icon next to a dataset, then "manage dataset."
+Clicking "accept review" (after confirming in a pop-up) adds a reviewed badge to the dataset. Clicking "deny review" opens a pop-up requiring a general justification, with the option to add specific justifications per field by clicking on that field in the list.
+
+## User roles: definitions
+- **Admin**: manages all users, including other admins; can approve users, change roles, and delete accounts.
+- **Scientific Officer**: manages users assigned to them based on field of research; can approve, change roles, and delete accounts for those assigned users only.
+- **Reviewer**: can review datasets; no user-management privileges.
+- **User**: regular account with no administrative privileges.
+- **Completed**: a status (not a permission tier on its own) meaning the user has finished filling in their required profile information.
+
+## How to access the admin dashboard
+Click "admin" in the navigation bar. Admins see multiple tabs (Users, Scientific Domains, ROR); a Scientific Officer sees only the Users-equivalent page.
+A counter next to the "admin" button shows how many users need action, and disappears once you open the page. See the sections below for what each tab lets you do.
+
+## How to see, sort, and filter users
+In the Users tab (or the single page a Scientific Officer sees), you can search and view most information about each user, including their requested role, their granted role (or none), and whether an admin has approved them.
+Click a column header with an arrow to sort by it (alphabetical, except role and "admin approved" which sort differently). Users are sorted by last name by default. The search bar filters by last name, first name, or email.
+
+## How to change a user's role
+In the Users tab, click "change role" in the actions column for that user, then select the new role in the pop-up.
+
+## How to approve or remove a user
+In the Users tab, click "approve" in the actions column to let a user log in — this step is required before they can access ORDAR. Click the trash icon in the same column to delete a user and block their access.
+
+## How to manage scientific domains (admin only)
+In the Scientific Domain tab, view all existing domains, click the pen icon to edit one (this updates all datasets using that domain), or sort domains alphabetically by clicking the name column.
+Click "add scientific domain" at the bottom of the table to open a pop-up for creating a new one. You're notified whenever a user requests a new domain.
+
+## How to manage ROR updates (admin only)
+In the ROR tab, the tab lists all RORs needing action — click the check icon to apply an update or the cross icon to dismiss the suggestion. You can also manually trigger a check for new ROR updates.
+You're notified by email when a ROR record needs updating or when the update script errors.
+
+## How to start a new search
+Click the ORDARv2 logo in the top left of the navigation bar to return to the home page, where you can start a dataset, author, scientific-domain, or location search from the relevant tab.
+From a results page, click "new search" to start fresh, or uncheck "Search inside the current results" to reuse the search bar without keeping the prior results.
+
+## How to search for datasets
+From the home page, open the "dataset search" tab, type your query, and press enter or click the arrow. An autocomplete menu appears as you type; clicking a suggestion runs a search with that term.
+Query operators are supported (see Search Tips below) — click the "tips" button on the search page for a reminder. 
+When you find a dataset that corresponds to what you are searching for, click on the result card to open the visualisation page of this dataset.
+
+## Search operators (tips)
+- `AND` — results must match both sides.
+- `OR` — results must match either side.
+- `-` — excludes the term that follows.
+- `author(name,name2)` — matches datasets by the specified author(s).
+- `"exact phrase"` — matches the exact phrase, without semantic matching.
+- `*` — returns every dataset in the database.
+- `( )` — groups terms to control evaluation order in complex queries.
+
+## How to search for authors
+From the home page, open the "author search" tab, type your query, and press enter or click the arrow. Autocomplete suggestions appear as you type.
+
+## How to search by scientific domain
+From the home page, open the "scientific domain search" tab and click a domain card to search within it. You can filter the list of domains with the search bar or sort them by name or number of datasets.
+
+## How to search by location
+From the home page, open the "location search" tab. Either type a location into the search bar, or click "draw a search area" to draw a rectangle directly on the map. The map shows all datasets with sampling locations; click a marker for details.
+
+## Where to find search history
+From the home page, open the "search history" tab to see all previous searches. Click one to re-run it. Buttons at the top of the history card let you refresh or clear your history.
+
+## How to sort search results
+On any results page, use the sort menu to change ordering. The default sort is by relevance.
+
+## How to filter search results
+On any results page, use the filters on the left. You can combine as many filters as you like, remove them individually or all at once, and expand a filter category with "+" to see all its options — each option shows its matching result count.
+Date filters (creation date or sampling date) support either a range slider or manual date entry; sampling-date filtering only keeps datasets that have a recorded sampling date.
+Clicking "show map" in the filters box displays all sampling locations for the current results on a map; you can zoom, click points for details, or draw a rectangle to keep only datasets within that area.
+
+## How to search within current results
+With "Search inside the current results" checked, using the search bar again narrows the existing result set rather than starting over — the results page title becomes "[first search] AND [new search]."
+
+## How to download dataset files
+On a dataset's visualization page, open the "files" panel to see each file's name, content hash (shown after download), and download count.
+Use the download arrow to save a file, or the eye icon to preview it in a pop-up (greyed out if preview isn't supported for that file). A separate button below the top card downloads all files as a ZIP, when available (absent for closed datasets).
+
+## How to download dataset metadata
+On a dataset's visualization page, the last button below the top card opens a pop-up to choose a format and download the dataset's metadata.
+
+## What are "other datasets you might be interested in"?
+A section on the dataset page suggesting related datasets on similar subjects. Click the orange card to open that dataset's page.
+
+## What can I do on a dataset's visualization page?
+The page has two sections: dataset details (metadata, files, and available actions) and similar datasets (related suggestions).
+The header shows the title, subtitle, view count, DOI, version, peer-review status, and access type, plus options to share by email/LinkedIn, copy/open the DOI, and hover the review/lock icons for details.
+Expandable panels cover metadata, citations, authors, keywords, scientific domains, files, measurements, and sampling locations. Clicking a keyword or domain starts a new search; clicking an author's name opens their profile. CLicking on their ORCID icon opens their ORCID page.
+Depending on your permissions, action buttons let you: compare versions, request access (restricted datasets), download all files as a ZIP, download metadata, and — for authors/admins — manage the dataset (opens a window to edit, manage user access, review, or delete the dataset).
+
+## How to contact platform admins or Otelo
+Click "contact" in the footer to open a form where you select a subject, write a message, and provide your email (auto-filled if you're logged in) to receive a response.
+
+## How to send a message to an author
+From an author's page (reached via author search results or by clicking their name on a dataset), click "send an email" to open a message pop-up. Sending it shares your email address with that author, who will reply directly by email.
+
+## Where to find author information
+On an author's page: their name, affiliation, and scientific field appear in the header, with a "reviewer" badge if applicable. The ORCID logo links to their ORCID profile; the HAL logo starts a HAL search for their name. All their associated datasets are listed, with a "show" button linking to each dataset's page (downloadable if open access).
+A reviewer has access to all information and files of the dataset that are in its scientific domain.
+
+## Where can I find the cookies details, and how do I revoke consent?
+Click "cookies" in the footer for full details on cookie usage. Click the red "revoke consent" button at the bottom of that page to withdraw consent — note this does not delete cookies already created before you first accepted.
+
+## Why are you called Emilia
+Emilia is a character the Othello plays.
+
+## Can I add multiple values in a field
+It depends on what field. But for all the fields that can have multiple values, you can find a 'add [field]' button next to the title of the field.
+When you click on it, it will add a new input box where you can type in your new value.
+
+## What file formats are accepted in a dataset
+Most excels, images, text, and PDF formats are accepted. Here is the exhaustive list of extensions that are accepted:
+'zip', 'tar', 'pdf', 'csv', 'txt', 'json', 'xml', 'xlsx', 'xls', 'docx', 'doc', 'pptx', 'ppt', 'png', 'jpg', 'jpeg'.
+It is recommended to use Excel format so it is displayable without downloading and easily reusable.
+Other formats that can be visualised are a good choice. Generally try to not use compressed folders since they are less easily reusable by other users.
+
+## About ORDaRv2
+ORDaR (OTELo Research Data Repository) is Research Data Repository of Observatory Earth Environnemment of Lorraine (OTELo). It offers a secure and perennial environment for datasets deposit and makes it possible to obtain a DOI (Digital Object Identifier) for publication or datapaper.
+All datasets produced by OTELo's Laboratories is published in ORDaR in three types:
+Open : total access (opendata)
+Closed : Restricted access to only metadata
+Embargoed : Restricted access to only metadata until publication date fixed by producer
+Only OTELo 's Research Team are authorized to deposit datasets (previously verified and validated)
+All metadata are open and describes in international standards, they are downloadable in 4 formats:
+Datacite, BibteX, JSON, DublinCore
+Finally, each dataset is published with a Creative Common license that specifies the terms of legal reuse
+This Repository aims to promote open access : valuing and sharing knowledge.
+It foreshadows European and national requirements (H2020 and Law for a digital french republic called LEMAIRE)
+
+## Terms of use
+GDPR (General Data Protection Regulation)
+14 sptember 2020:
+OTELo, in its capacity as controller, informs you that your data is processed. When certain information is required to access specific features of the site, this requirement is indicated at the time of data entry collection. If you refuse to provide required entries, you may not be able to access certain services.
+Personal data may be collected by Corinne LEYVAL, director of OTELo (Observatoire Terre Environnement de Lorraine : Lorraine's Observatory of Earth and Environnement)
+You can find us at 15, avenue du charmois 54500 Vandoeuvres les nancy, France 
+The following personal data is likely to be collected by ORDaR (OTELo Research Data Repository) as a result of dataset deposit :
+Name and surname, Email address
+This data is accessible to :
+Site administrators of ORDaR for email, All of the world for name and firstname
+The data retention period shall not exceed 10 years maximum, for authenticated contributors who are no longer staff members.
+No data transfer outside the European Union is carried out.
+In compliance with the applicable legal and regulatory provisions, in particular Law No. 78-17 of 6 January amended relating to data processing, files and freedoms and European Regulation No. 2016/679/EU of 27 April 2016 (applicable since 25 May 2018), you have the following rights:
+if you are an Authenticated contributor:
+Update your data by logging into your account and configuring its settings, Delete your data by sending email to webadministrator
+If you are a User:
+Exercise your right of access, to know the personal data concerning you, Request the updating of your data, if it is inaccurate
+Request portability or erasure of your data, Request the deletion of your account, Request the limitation of the processing of your data, Oppose, for legitimate reasons, the processing of your data, Withdraw your consent to the processing of your data.
+To exercise these rights contact us through the contact page
+You can also contact the Data Protection Officer at the following address: CNRS - SPD Site Jean Zay - Bat Ariane 2 rue Jean Zay 54500 VANDOEUVRE LES NANCY
+If, after contacting us, you believe that your rights in the field of Information Technology and Liberties are not respected, you are entitled to file a claim online with the CNIL online or by post.
+
+## Is ORDaR interoperable
+ORDaR aim to be interoperable by giving easy access to datas to researchers and a place to store and display and share datas.
+It also aims to share the datas through harvesting api.
+
+## About oai api/ harvesting 
+Verbs list:
+• Identify : Informations about ordarv2.
+• ListMetadataFormats : Request the list of possible metadata format.
+• ListSets : Request the list of sets available on a data warehouse.
+• ListIdentifiers : Request the list of identifier that are available. Arguments are:  
+from : start date, until : end date, metadataPrefix, set : either parent set or full path (ex: project or project:test-ordarv2), resumptionToken
+• ListRecords : Returns a list of records corresponding to the different request parameters (dates, set). Per page of 10 documents. Use the resumptionToken to browse all of them. Arguments are:
+from : date de debut,  until : date de fin, metadataPrefix, set, resumptionToken
+• GetRecord : Retrieving a given record. Arguments are:
+identifier (document id: mandatory), metadataPrefix (desired format: mandatory)
+Pagination and resumptionToken:
+• Page size: 10 documents.
+• Validity of the resumptionToken: 5 minutes.
+• When there are no more results, no new resumptionToken is returned.
+Nginx route:
+• The path /oai is proxy to the oai api service. Example: https://beta-ordar.otelo.univ-lorraine.fr/oai?verb=Identify
+
+## About ROR / répertoire opérationnel des ressources
+You can find the ROR of the author affiliation and publisher or funders ROR (if one does exist) in respectively the author page and dataset page.
+Those RORs are updated every day and each update is reviewed by an admin.
+
+## What unique ID those ORDaR uses
+On ORDaR you can find DOI (Digital Object Identifier) for each dataset, ROR for the entity, ORCID for authors, IGSN, SWHID, PIDInst, GrantId, RAiD.
+
+## Tips for writing datasets
+For free text input, it is better to use specific keywords without an acronym so the semantic search engine can pick up on the real significance.
+Try to always add keywords that are from the suggestion list.
+Try to always give your files a unique name. 
+Try to add as much information as possible (you can use additional fields if you don't find a suitable place for a piece of information).
+
+## Is ORDaR certified
+No it is not certified yet by the CRS (Core Trust Seal)
+CoreTrustSeal offers to any interested data repository a core level certification based on the Core Trustworthy Data Repositories Requirements.  This universal catalogue of requirements reflects the core characteristics of trustworthy data repositories.
+Requirements to get the certification are:
+Background Information & Context, Organisational Infrastructure,Mission & Scope, Rights Management, Continuity of Service, Legal & Ethical, Governance & Resources, Expertise & Guidance, Digital Object Management, Provenance and authenticity, Deposit, Appraisal & Accessibility, Preservation plan, Quality Assurance, Workflows, Discovery and Identification, Reuse, Information Technology & Security, Storage & Integrity, Technical Infrastructure, Security
+
+## What is the ORDaR reference
+ORDaR is using ROR API, Earthdata portal annotation API and Earthdata portal search API
+It also communicates with ORCId and Renater for the authentication process.
+It also communicates with Datacite for doi resolution and doi creation/modification
+It also uses Albert, the French government chatbot, to answer your question
+
+## Information verification
+The user information is not verified (except for ORCID number and email). 
+If an orcid  number is filled in, you can go to their ORCID page to find out more about their institution.
+If you think there is an error or a malevolent use of ORDaR, contact us through the contact page.

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="/var/www/backend/phpunit.xml.dist" tests="10" assertions="23" errors="0" failures="0" skipped="0" time="6.133848">
+    <testsuite name="Project Test Suite" tests="10" assertions="23" errors="0" failures="0" skipped="0" time="6.133848">
+      <testsuite name="App\Tests\Controller\DataSetControllerTest" file="/var/www/backend/Tests/Controller/DatasetControllerTest.php" tests="3" assertions="6" errors="0" failures="0" skipped="0" time="5.724862">
+        <testcase name="testShowReturns404WhenDraftParamMissing" file="/var/www/backend/Tests/Controller/DatasetControllerTest.php" line="12" class="App\Tests\Controller\DataSetControllerTest" classname="App.Tests.Controller.DataSetControllerTest" assertions="1" time="0.135208"/>
+        <testcase name="testDbModifyRequiresAuth" file="/var/www/backend/Tests/Controller/DatasetControllerTest.php" line="20" class="App\Tests\Controller\DataSetControllerTest" classname="App.Tests.Controller.DataSetControllerTest" assertions="1" time="0.008619"/>
+        <testcase name="testDbModifyUpdatesLicenseAsOwner" file="/var/www/backend/Tests/Controller/DatasetControllerTest.php" line="30" class="App\Tests\Controller\DataSetControllerTest" classname="App.Tests.Controller.DataSetControllerTest" assertions="4" time="5.581035"/>
+      </testsuite>
+      <testsuite name="App\Tests\Service\DataSetServiceIntegrationTest" file="/var/www/backend/Tests/Service/DatasetServiceIntegrationTest.php" tests="7" assertions="17" errors="0" failures="0" skipped="0" time="0.408986">
+        <testcase name="testUpdateDraftWithoutSubmitKeepsVersionV0" file="/var/www/backend/Tests/Service/DatasetServiceIntegrationTest.php" line="115" class="App\Tests\Service\DataSetServiceIntegrationTest" classname="App.Tests.Service.DataSetServiceIntegrationTest" assertions="3" time="0.029136"/>
+        <testcase name="testUpdateDraftWithSubmitPublishesAsV1WithRealDoi" file="/var/www/backend/Tests/Service/DatasetServiceIntegrationTest.php" line="132" class="App\Tests\Service\DataSetServiceIntegrationTest" classname="App.Tests.Service.DataSetServiceIntegrationTest" assertions="3" time="0.039220"/>
+        <testcase name="testUpdateDraftMovesUploadedFilesIntoNewDoiDirectoryOnPublish" file="/var/www/backend/Tests/Service/DatasetServiceIntegrationTest.php" line="152" class="App\Tests\Service\DataSetServiceIntegrationTest" classname="App.Tests.Service.DataSetServiceIntegrationTest" assertions="3" time="0.043527"/>
+        <testcase name="testUpdateDraftRejectsUnknownCategory" file="/var/www/backend/Tests/Service/DatasetServiceIntegrationTest.php" line="175" class="App\Tests\Service\DataSetServiceIntegrationTest" classname="App.Tests.Service.DataSetServiceIntegrationTest" assertions="1" time="0.020961"/>
+        <testcase name="testAddVersionMinorKeepsSameDoi" file="/var/www/backend/Tests/Service/DatasetServiceIntegrationTest.php" line="195" class="App\Tests\Service\DataSetServiceIntegrationTest" classname="App.Tests.Service.DataSetServiceIntegrationTest" assertions="2" time="0.081430"/>
+        <testcase name="testAddVersionMajorAssignsNewDoiWhenMeasurementsChange" file="/var/www/backend/Tests/Service/DatasetServiceIntegrationTest.php" line="212" class="App\Tests\Service\DataSetServiceIntegrationTest" classname="App.Tests.Service.DataSetServiceIntegrationTest" assertions="2" time="0.088297"/>
+        <testcase name="testAddVersionCopiesFilesToNewDirectoryOnMajorVersion" file="/var/www/backend/Tests/Service/DatasetServiceIntegrationTest.php" line="229" class="App\Tests\Service\DataSetServiceIntegrationTest" classname="App.Tests.Service.DataSetServiceIntegrationTest" assertions="3" time="0.106415"/>
+      </testsuite>
+    </testsuite>
+  </testsuite>
+</testsuites>

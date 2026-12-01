@@ -1,0 +1,7 @@
+**/.env
+**/.env.*
+backend/config/jwt/*.pem
+**/var/
+**/vendor/
+**/node_modules/
+.git

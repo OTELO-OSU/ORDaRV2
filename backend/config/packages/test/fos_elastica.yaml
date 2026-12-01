@@ -1,0 +1,23 @@
+fos_elastica:
+    clients:
+        default:
+            host: '%env(string:ELASTICSEARCH_HOST)%'
+            port: '%env(int:ELASTICSEARCH_PORT)%'
+    indexes:
+        data:
+            persistence:
+                listener:
+                    enabled: false
+        versions:
+            persistence:
+                listener:
+                    enabled: false
+        users:
+            persistence:
+                listener:
+                    enabled: false
+        chatbot_docs:
+            persistence:
+                listener:
+                    enabled: false
+

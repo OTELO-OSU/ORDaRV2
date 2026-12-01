@@ -1,0 +1,145 @@
+## Architecture overview
+
+```
+                 Internet
+                    │
+             ┌──────▼──────┐
+             │    nginx    │  serves the built front-end, proxies API calls
+             └──────┬──────┘
+                    │  (ordarv2-network)
+             ┌──────▼──────┐         ┌───────────┐
+             │     php     │◄───────►│  oai_api  │
+             │ (Symfony)   │         └─────┬─────┘
+             └──┬───┬───┬──┘               │
+   ┌────────────┘   │   └───────────┐      │
+   │ (ordarv2-internal)              │      │
+┌──▼───────┐  ┌─────▼──────┐  ┌─────▼──────▼─┐
+│ database │  │ embedding  │─►│ elasticsearch │
+│ (Postgres)│ │ (FastAPI)  │  └───────────────┘
+└──────────┘  └────────────┘
+       ▲
+       │        worker ── consumes async queues (same image as php)
+```
+
+## Services
+
+| Service | Role | Exposed to host |
+|---|---|---|
+| `nginx` | Web server / reverse proxy + static front-end | `127.0.0.1:57003` |
+| `php` | Symfony backend (PHP-FPM) | no |
+| `worker` | Background job consumer | no |
+| `elastica-reindex` | On-demand reindexing job | no (profile `jobs`) |
+| `database` | PostgreSQL | `127.0.0.1:49022` (local and pre-production configs) |
+| `elasticsearch` | Search engine | no |
+| `es-init` | One-shot Elasticsearch security bootstrap | no |
+| `embedding` | Embedding service (Python / FastAPI) | no |
+| `oai_api` | OAI-PMH harvesting API | no |
+| `mailer` | Mailpit email testing service (local stack only) | `1025`, `8025` |
+| `adminer` | Database administration UI (local stack only) | `8080` |
+
+### nginx
+Entry point of the application, bound to `127.0.0.1:57003` (behind another reverse proxy).
+- Serves the static front-end. The front-end is compiled during the image build (multi-stage build in `docker/nginx/Dockerfile`, Node stage running `npm ci && npm run build`), so there is no separate builder container.
+- Forwards API requests to `php`.
+- Build argument `VITE_API_URL` (from `API_URL` in `.env`) sets the API address baked into the front-end.
+- configuration in conf.d (redirection to api or oai_api)
+- configuration redirect to error page if wrong server or loginCAS called directly (user tries to bypass reverse proxy origin verification)
+
+### php
+The Symfony backend running under PHP-FPM. It contains the business logic and exposes the API consumed by the front-end.
+- Reads and writes data in `database`.
+- Indexes and queries `elasticsearch` (via FOS Elastica).
+- Calls the `embedding` service (for chatbot, semantic search and semantic vectorisation of dataset metadata).
+- Persists uploaded files in `uploads` and backups in `backups` as well as logs in `backend_logs`.
+- Its image also embeds a crontab and an entrypoint script 
+
+| Task | Schedule (UTC) | Details |
+|---|---|---|
+| `app:update-entity-ror-ids` | January 1 and June 1 at 00:05 | Queries ROR to refresh organization ID suggestions. |
+| `app:release-due-embargoes` | Every day at 01:00 | Opens datasets whose embargo date is due and sends notifications. This command also runs once when the PHP app container starts. |
+| `app:refresh-dataset-publications` | Every day at 03:00 | Runs with `--limit=40 --max-candidates=3 --min-budget-usd=0.03`; discovers citing publications and synchronizes DataCite relations. |
+| `db_backup.sh` | Every day at 02:00 | Creates/replaces the daily PostgreSQL dump. On Sundays, the first day of each month, and January 1, it also replaces the corresponding weekly, monthly, and yearly snapshot. |
+
+Cron runs in the PHP app container, not the worker. The backup files are written under `./docker_data/backups` on the host. The script keeps one dump per retention period (daily, weekly, monthly, yearly); copy backups off-host and test restores as part of the deployment's backup plan.
+
+### worker
+Same image as `php`, but instead of serving HTTP it runs `bin/console messenger:consume` (Symfony Messenger). It processes asynchronous jobs so the API stays fast. It listens to four queues:
+
+| Queue | Purpose |
+|---|---|
+| `async_datacite` | Communication with DataCite (DOI registration / metadata updates) |
+| `async_mail` | Sending emails |
+| `async_notify` | Sending notifications (to notify author, reviewer and subscribers when a dataset is updated or created) |
+| `async_index` | Updating Elasticsearch indexes |
+
+It stops itself after 1 hour (`--time-limit=3600`) or when memory reaches 256 MB, and `restart: unless-stopped` starts a fresh one. This is intentional and prevents memory leaks.
+
+### elastica-reindex
+An on-demand job, not started with the stack. It uses the php image and runs `reindex.sh` to rebuild all FOS Elastica indexes (`users`, `versions`, `chatbot_docs`).
+
+```bash
+docker compose --profile jobs run --rm elastica-reindex
+```
+
+Use it after a schema/mapping change, after restoring/editing a database, or when the index is out of sync with the database.
+
+### database
+PostgreSQL 18.6. The only data store of the application. It is on the internal network; the local and pre-production configs also bind it to `127.0.0.1:49022` on the host. Data is stored in `./docker_data/postgres`.
+
+### elasticsearch
+Elasticsearch 8 in single-node mode with security enabled (user `elastic`, password from `ELASTIC_PASSWORD`). Used for:
+- full-text/semantic search on datasets,
+- storing document chunks and vectors in the `chatbot_docs` index,
+- serving data to the `oai_api`.
+
+JVM heap is limited to 512 MB. Data is stored in `./docker_data/elasticsearch`.
+
+### es-init
+A one-shot container that runs once at startup and exits. It creates a least-privilege Elasticsearch role (`embedding_writer`) restricted to the `chatbot_docs` index, and a user (`embedding_svc`) with that role. The `embedding` service uses this account instead of the `elastic` superuser, so a compromise of that service cannot touch the other indexes. `embedding` waits for it to finish successfully before starting.
+
+### embedding
+A Python / FastAPI microservice that turns text into vector embeddings.
+- Internal-only: no host port, only reachable from other containers.
+- The model version is pinned with `EMBEDDING_MODEL_REVISION` and downloaded at build time.
+- Requests are authenticated with a shared secret (`EMBEDDING_HMAC_SECRET`).
+- Health endpoint: `http://embedding:8001/health`.
+- Used to embed documentation used for RAG for chatbot and used to embed text for semantic search.
+- Model used: paraphrase-multilingual-MiniLM-L12-v2
+
+### oai_api
+An API implementing OAI-PMH (Open Archives Initiative Protocol for Metadata Harvesting), which lets external repositories and aggregators harvest the platform's metadata. It reads its data from `elasticsearch`.
+- see README in oai_api for more informations
+
+## Networks
+
+| Network | Purpose |
+|---|---|
+| `ordarv2-network` | Services that are reachable from the web side: nginx, php, worker, oai_api, elastica-reindex |
+| `ordarv2-internal` | Backend-only: database, elasticsearch, embedding, es-init (plus php, worker, oai_api, which need to reach them). nginx is never attached to it. |
+
+## Volumes
+
+The root compose files use host bind mounts relative host paths below are resolved from the repository root (the compose project directory).
+
+| Volume | Host path | Content |
+|---|---|---|
+| Host path | Container path | Service(s) | Content |
+|---|---|---|---|
+| `./docker_data/postgres` | `/var/lib/postgresql` | `database` | PostgreSQL data |
+| `./docker_data/elasticsearch` | `/usr/share/elasticsearch/data` | `elasticsearch` | Elasticsearch indexes |
+| `./docker_data/backups` | `/var/www/backups` | `php` | Database backups |
+| `./docker_data/backend_logs` | `/var/www/backend/var/log` | `php` | Symfony logs |
+| `./uploads` | `/var/www/uploads` | `php`, `worker` | User-uploaded files |
+
+The local `docker-compose.yml` also bind-mounts `./backend` at `/var/www/backend` in `php` and `worker`, so code changes are visible without rebuilding. The production config uses the code baked into its images. All three configs mount `uploads` in both `php` and `worker`.
+
+Back up the host directories above when preserving application data. In particular, the database mount targets `/var/lib/postgresql` (the image stores its database beneath this directory).
+
+
+## Docker yml
+
+Do not use `docker-compose.yml` for anything other than local testing. It includes development bind mounts and local-only services such as Mailpit and Adminer.
+
+The `compose.pre-prod.yml` configuration can be used on a server with `APP_ENV=dev`.
+
+Use `compose.prod.yml` for production with `APP_ENV=prod`.

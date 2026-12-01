@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "disable_existing_loggers": false,
+  "filters": {
+    "no_health_ok": { "()": "log_filters.HealthOkFilter" },
+    "request_id": { "()": "log_filters.RequestIdFilter" }
+  },
+  "formatters": {
+    "default": {
+      "format": "%(asctime)s %(levelname)s [%(name)s] [%(request_id)s] %(message)s"
+    }
+  },
+  "handlers": {
+    "file": {
+      "class": "logging.handlers.WatchedFileHandler",
+      "filename": "/var/log/embedding/embedding.log",
+      "formatter": "default",
+       "filters": ["request_id"]
+    }
+  },
+  "loggers": {
+    "embedding": { "handlers": ["file"], "level": "INFO", "propagate": false },
+    "uvicorn": { "handlers": ["file"], "level": "INFO", "propagate": false },
+    "uvicorn.access": {
+      "handlers": ["file"],
+      "level": "INFO",
+      "propagate": false,
+      "filters": ["no_health_ok"]
+    }
+  },
+  "root": { "handlers": ["file"], "level": "INFO" }
+}

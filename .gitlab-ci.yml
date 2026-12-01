@@ -1,0 +1,95 @@
+stages:
+  - test
+
+image: composer:2
+
+variables:
+  APP_ENV: test
+  MAILER_DSN: "smtp://ordar-mail:1025"
+  FRONT_HOST: "http://localhost"
+  NOREPLY_EMAIL: "noreply@ul.fr"
+  TRUSTED_HOSTS: '^(127\.0\.0\.1|localhost)$'
+  MESSENGER_TRANSPORT_DSN: "doctrine://default?auto_setup=1"
+  DATABASE_URL: "postgresql://tester:test_password@database:5432/ordarv2test?serverVersion=16.11&charset=utf8"
+  EMBEDDING_URL: "http://ordar-embedding:8001/embed"
+  EMBEDDING_BASE_URL: "http://ordar-embedding:8001"
+  POSTGRES_DB: "ordarv2test"
+  POSTGRES_USER: "tester"
+  POSTGRES_PASSWORD: "test_password"
+
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - backend/vendor/
+
+.install_extensions: &install_extensions
+  - apk add --no-cache postgresql-dev icu-dev oniguruma-dev libzip-dev unzip git curl freetype-dev libjpeg-turbo-dev libpng-dev
+  - docker-php-ext-configure gd --with-freetype --with-jpeg
+  - docker-php-ext-install gd pdo pdo_pgsql intl zip mbstring
+  - cd backend
+  - touch .env
+  - composer install --no-interaction --prefer-dist --no-progress
+
+backend-tests:
+  stage: test
+  services:
+    - name: postgres:16-alpine
+      alias: database
+    - name: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+      alias: elasticsearch
+      variables:
+        discovery.type: single-node
+        xpack.security.enabled: "false"
+        ES_JAVA_OPTS: "-Xms256m -Xmx256m"
+  variables:
+    ELASTICSEARCH_URL: "http://elasticsearch:9200"
+    MESSENGER_TRANSPORT_DSN: "doctrine://default?auto_setup=1"
+    CORS_ALLOW_ORIGIN: '^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$'
+    ELASTICSEARCH_HOST: elasticsearch
+    ELASTICSEARCH_PORT: 9200
+    SEMANTIC_MIN_SCORE: 1.70
+    EMBEDDING_BASE_URL: http://ordar-embedding:8001
+    APP_DEBUG: '1'
+  before_script:
+    - *install_extensions
+    - |
+      for i in $(seq 1 30); do
+        curl -sf "http://elasticsearch:9200/_cluster/health" && break
+        echo "Waiting for Elasticsearch... ($i)"
+        sleep 2
+      done
+  # after_script:
+  #    - cat backend/var/log/test.log || true
+  script:
+    - php bin/console lexik:jwt:generate-keypair --overwrite
+    - php bin/console doctrine:database:create --if-not-exists --env=test
+    - php bin/console doctrine:schema:drop --force --full-database --env=test || true
+    - php bin/console doctrine:schema:create --env=test
+    - php bin/console doctrine:fixtures:load --no-interaction --env=test
+    - php bin/phpunit  --log-junit report-functional.xml --display-warning
+  artifacts:
+    when: always
+    paths:
+         - backend/var/log/test.log
+    reports:
+      junit: backend/report-functional.xml
+
+frontend-tests:
+  stage: test
+  rules:
+  - changes:
+      - frontend/**/*
+  image: node:22-alpine
+  # Override the global cache (which is for backend/vendor)
+  cache:
+    [] # don't inherit the backend/vendor cache
+  before_script:
+    - cd frontend
+    - npm ci
+  script:
+    - node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=report-frontend.xml
+  artifacts:
+    when: always
+    reports:
+      junit: frontend/report-frontend.xml

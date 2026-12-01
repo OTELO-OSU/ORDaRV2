@@ -1,0 +1,242 @@
+services:
+
+  nginx:
+    build:
+      context: .
+      dockerfile: ./docker/nginx/Dockerfile
+      args:
+        VITE_API_URL: ${API_URL}
+    container_name: ordarv2-nginx
+    volumes:
+      - ./docker_data/nginx_logs:/var/log/nginx
+    ports:
+      - '127.0.0.1:57003:8080'
+    networks:
+      - ordarv2-network
+    depends_on:
+      - php
+
+  php:
+    build:
+      context: .
+      dockerfile: ./docker/php-fpm/Dockerfile
+    image: ordarv2-php:latest
+    container_name: ordarv2-php
+    volumes:
+      - ./backend:/var/www/backend:rw
+      - ./uploads:/var/www/uploads:rw
+      - ./docker_data/backups:/var/www/backups:rw
+      - ./docker_data/backend_logs:/var/www/backend/var/log:rw
+    env_file:
+      - .env
+    depends_on:
+      database:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      embedding:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 9000 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - ordarv2-network
+      - ordarv2-internal
+
+  worker:
+    build:
+      context: .
+      dockerfile: ./docker/worker/Dockerfile
+      additional_contexts:
+        php: service:php        # worker extends the php image
+    container_name: ordarv2-worker
+    environment:
+      CONTAINER_ROLE: worker
+    volumes:
+      - ./backend:/var/www/backend:rw
+      - ./uploads:/var/www/uploads:rw
+      - ./docker_data/backend_logs:/var/www/backend/var/log:rw
+    env_file:
+      - .env
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      embedding:
+        condition: service_started
+    networks:
+      - ordarv2-network
+      - ordarv2-internal
+
+  elastica-reindex:
+    build:
+      context: .
+      dockerfile: ./docker/elastica-reindex/Dockerfile
+      additional_contexts:
+        php: service:php
+    container_name: ordarv2-elastica-reindex
+    env_file:
+      - .env
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: "0" 
+    depends_on:
+      database:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - ordarv2-network
+      - ordarv2-internal
+    profiles:
+      - jobs   # docker compose --profile jobs run --rm elastica-reindex
+
+  database:
+    build:
+      context: .
+      dockerfile: ./docker/database/Dockerfile
+    image: ordarv2-postgres:latest
+    container_name: ordarv2-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./docker_data/postgres:/var/lib/postgresql
+      - ./docker_data/postgres_logs:/var/log/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ordarv2-internal
+    ports:
+      - '127.0.0.1:49022:5432'
+
+  elasticsearch:
+    build:
+      context: .
+      dockerfile: ./docker/elasticsearch/Dockerfile
+    image: ordarv2-elasticsearch:latest
+    container_name: ordarv2-elastica
+    environment:
+      - discovery.type=single-node
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      - xpack.security.enabled=true
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
+    volumes:
+      - ./docker_data/elasticsearch:/usr/share/elasticsearch/data
+      - ./docker_data/elasticsearch_logs:/usr/share/elasticsearch/logs
+      - ./docker/elasticsearch/log4j2.properties:/usr/share/elasticsearch/config/log4j2.properties:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -u elastic:${ELASTIC_PASSWORD} -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    networks:
+      - ordarv2-internal
+
+  # One-shot: creates least-privilege ES role/user for the embedding service
+  es-init:
+    build:
+      context: ./docker/es-init
+      dockerfile: Dockerfile
+    container_name: ordarv2-es-init
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
+      EMBEDDING_ES_PASSWORD: ${EMBEDDING_ES_PASSWORD}
+    networks:
+      - ordarv2-internal
+
+  # MailPit (Email testing)
+  mailer:
+    image: axllent/mailpit:latest
+    container_name: ordar-mail
+    ports:
+      - "1025:1025"  # SMTP
+      - "8025:8025"  # Web UI
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8025/"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ordarv2-internal
+
+  embedding:
+    build:
+      context: ./docker/embedding
+      dockerfile: Dockerfile.embedding
+      args:
+        - EMBEDDING_MODEL_REVISION=${EMBEDDING_MODEL_REVISION}
+    container_name: ordarv2-embedding
+    environment:
+      EMBEDDING_MODEL_REVISION: ${EMBEDDING_MODEL_REVISION}
+      ELASTICSEARCH_URL: ${ELASTICSEARCH_BASE_URL}
+      ES_USER: ${ES_USER}
+      ES_PASSWORD: ${EMBEDDING_ES_PASSWORD}
+      EMBEDDING_HMAC_SECRET: ${EMBEDDING_HMAC_SECRET}
+    volumes:
+      - ./docker_data/embedding_logs:/var/log/embedding:rw
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      es-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 60s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - ordarv2-internal
+
+  oai_api:
+    build:
+      context: .
+      dockerfile: docker/oai_api/Dockerfile
+    container_name: ordarv2-oai
+    env_file:
+      - .env
+    volumes:
+      - ./docker_data/oai_logs:/app/oai_api/var/log:rw
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - ordarv2-network
+      - ordarv2-internal
+
+  adminer:
+    image: adminer:latest
+    container_name: ordar-adminer
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - ordarv2-network
+      - ordarv2-internal
+
+networks:
+  ordarv2-network:
+    driver: bridge
+  ordarv2-internal:
+    driver: bridge

@@ -1,0 +1,145 @@
+:root {
+  /* Palette */
+  --color-header-bg: #F2F7F9;
+  --color-text: #005475;
+  --color-text-menu: #005B78;
+  --color-accent: #F39200;
+  --color-border: #D7E5EA;
+  --color-bg: #ffffff;
+
+  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  color-scheme: light;
+  color: var(--color-text);
+  background-color: var(--color-bg);
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Login button: red background, white icon */
+a.v-btn.fede-btn,
+a.v-btn.fede-btn:hover,
+a.v-btn.fede-btn:visited,
+a.v-btn.fede-btn:focus,
+.v-app-bar .v-btn.fede-btn,
+.v-toolbar .v-btn.fede-btn,
+.v-app-bar .v-btn.fede-btn:hover,
+.v-toolbar .v-btn.fede-btn:hover,
+.v-btn.fede-btn .v-icon {
+  color: #fff !important;
+}
+
+.v-btn.fede-btn {
+  background-color: #e93b3c !important;
+}
+.v-btn.fede-btn:hover {
+  background-color: #c92f30 !important; /* slightly darker on hover */
+}
+
+a {
+  font-weight: 500;
+  color: var(--color-text-menu) !important;
+  text-decoration: inherit;
+}
+a:hover {
+  color: var(--color-accent) !important;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  width: 100%;
+}
+
+h1 {
+  font-size: 3.2em;
+  line-height: 1.1;
+}
+
+button {
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  padding: 0.6em 1.2em;
+  font-size: 1em;
+  font-weight: 500;
+  font-family: inherit;
+  color: var(--color-text);
+  background-color: var(--color-header-bg);
+  cursor: pointer;
+  transition: border-color 0.25s, color 0.25s;
+}
+button:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+button:focus,
+button:focus-visible {
+  outline: 4px auto -webkit-focus-ring-color;
+}
+
+.card {
+  padding: 2em;
+}
+
+#app {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.v-application {
+  width: 100%;
+  height: 100%;
+}
+
+.v-application--wrap {
+  min-height: 100vh;
+}
+
+/* ===== Header ===== */
+.v-app-bar,
+.v-toolbar, .v-footer {
+  background-color: var(--color-header-bg) !important;
+  color: var(--color-text-menu) !important;
+  border-bottom: 1px solid var(--color-border) !important;
+  box-shadow: none !important;
+}
+
+/* ===== Menu : survol / élément actif ===== */
+.v-app-bar .v-btn,
+.v-toolbar .v-btn,
+.v-list-item,
+.v-tab {
+  color: var(--color-text-menu);
+}
+
+.v-app-bar .v-btn:hover,
+.v-toolbar .v-btn:hover,
+.v-list-item:hover,
+.v-tab:hover,
+.v-list-item--active,
+.v-tab--selected,
+.v-btn--active {
+  color: var(--color-accent) !important;
+}
+
+.full-width {
+  max-width: 100% !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.fill-height {
+  height: calc(100vh - 64px); /* Subtract the height of the app bar */
+  display: flex;
+  flex-direction: column;
+}

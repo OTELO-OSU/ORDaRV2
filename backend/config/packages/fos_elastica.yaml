@@ -1,0 +1,138 @@
+fos_elastica:
+    clients:
+        default:
+            url: '%env(string:ELASTICSEARCH_URL)%'
+    indexes:
+        data:
+            settings:
+                index:
+                    number_of_shards: 1
+                    number_of_replicas: 0
+            persistence:
+                driver: orm
+                model: App\Entity\Dataset # Only the latest version is indexed; DatasetVersioning is not indexed
+                provider: ~
+                listener: ~   # auto push to ES on insert/update/delete
+            properties:
+                id:
+                    type: keyword
+                category:
+                    type: keyword
+                category_text:
+                    type: text
+                title_text:
+                    type: text
+                subtitle_text:
+                    type: text
+                description_text:
+                    type: text
+                keywords_text:
+                    type: text
+                methodology_keywords_text:
+                    type: text
+                methodology_acronyms_text:
+                    type: text
+                sample_type:
+                    type: keyword
+                sample_type_text:
+                    type: text
+                sampling_points_text:
+                    type: text
+                sampling_points_geo:
+                    type: geo_point
+                additional_fields_text:
+                    type: text
+                updatedAt:
+                    type: date
+                    format: "epoch_millis||strict_date_optional_time"
+                createdAt:
+                    type: date
+                    format: "epoch_millis||strict_date_optional_time"
+                metadata_vector:
+                    type: dense_vector
+                    dims: 384 
+                metadata: 
+                    type: flattened
+                doc:
+                    type: flattened
+                doi:
+                    type: keyword
+                version:
+                    type: keyword
+                sampleDate:
+                    type: date
+                    format: "yyyy-MM-dd||strict_date_optional_time||epoch_millis"
+                samplePeriods:
+                    type: nested
+                    properties:
+                        start:
+                            type: date
+                            format: "yyyy-MM-dd||strict_date_optional_time||epoch_millis"
+                        end:
+                            type: date
+                            format: "yyyy-MM-dd||strict_date_optional_time||epoch_millis"
+        users:
+            settings:
+                index:
+                    number_of_shards: 1
+                    number_of_replicas: 0
+            persistence:
+                driver: orm
+                model: App\Entity\User
+                provider: ~
+                listener: ~   # keep the user index in sync: domain scoping relies on it
+            properties:
+                id:
+                    type: keyword
+                email:
+                    type: text
+                roles:
+                    type: keyword
+                name:
+                    type: text
+                firstname:
+                    type: text
+                orcid_sub:
+                    type: keyword
+                institution:
+                    type: text
+                research_field:
+                    type: keyword
+                mail_validation:
+                    type: boolean
+        versions: 
+            settings:
+                index:
+                    number_of_shards: 1
+                    number_of_replicas: 0
+            persistence:
+                driver: orm
+                model: App\Entity\DatasetVersioning
+                provider: ~
+                listener: ~   # auto push to ES on insert/update/delete
+            properties:
+                doi:
+                    type: keyword
+                version:
+                    type: keyword
+        chatbot_docs:
+            client: default
+            settings:
+                number_of_shards: 1
+                number_of_replicas: 0
+            persistence:
+                driver: orm
+                model: App\Entity\DocChunk
+                provider: ~
+                listener: ~   # auto push to ES on insert/update/delete
+                finder: ~
+            properties:
+                text:
+                    type: text
+                source:
+                    type: keyword
+                embedding:
+                    type: dense_vector
+                    dims: 384
+                    index: true
+                    similarity: cosine
