@@ -78,9 +78,10 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.3"   # match your composer.json
+          php-version: "8.5"
           extensions: gd, pdo_pgsql, intl, zip, mbstring
           tools: composer:v2
+          ini-values: variables_order=EGPCS
 
       - name: Cache vendor
         uses: actions/cache@v4
