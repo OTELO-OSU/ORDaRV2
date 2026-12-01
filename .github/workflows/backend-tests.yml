@@ -1,0 +1,97 @@
+name: Backend tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+
+    services:
+      database:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: ordarv2test
+          POSTGRES_USER: tester
+          POSTGRES_PASSWORD: test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tester"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      elasticsearch:
+        image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: "false"
+          ES_JAVA_OPTS: "-Xms256m -Xmx256m"
+        ports:
+          - 9200:9200
+        options: >-
+          --health-cmd "curl -sf http://localhost:9200/_cluster/health"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+
+    env:
+      APP_ENV: test
+      APP_DEBUG: "1"
+      MAILER_DSN: "smtp://ordar-mail:1025"
+      FRONT_HOST: "http://localhost"
+      NOREPLY_EMAIL: "noreply@ul.fr"
+      TRUSTED_HOSTS: '^(127\.0\.0\.1|localhost)$'
+      MESSENGER_TRANSPORT_DSN: "doctrine://default?auto_setup=1"
+      DATABASE_URL: "postgresql://tester:test_password@127.0.0.1:5432/ordarv2test?serverVersion=16.11&charset=utf8"
+      EMBEDDING_URL: "http://ordar-embedding:8001/embed"
+      EMBEDDING_BASE_URL: "http://ordar-embedding:8001"
+      CORS_ALLOW_ORIGIN: '^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$'
+      ELASTICSEARCH_URL: "http://127.0.0.1:9200"
+      ELASTICSEARCH_HOST: 127.0.0.1
+      ELASTICSEARCH_PORT: 9200
+      SEMANTIC_MIN_SCORE: 1.70
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"   # match your composer.json
+          extensions: gd, pdo_pgsql, intl, zip, mbstring
+          tools: composer:v2
+
+      - name: Cache vendor
+        uses: actions/cache@v4
+        with:
+          path: backend/vendor
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+
+      - run: touch .env
+      - run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare database
+        run: |
+          php bin/console lexik:jwt:generate-keypair --overwrite
+          php bin/console doctrine:database:create --if-not-exists --env=test
+          php bin/console doctrine:schema:drop --force --full-database --env=test || true
+          php bin/console doctrine:schema:create --env=test
+          php bin/console doctrine:fixtures:load --no-interaction --env=test
+
+      - name: Run PHPUnit
+        run: php bin/phpunit --log-junit report-functional.xml --display-warning
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-reports
+          path: |
+            backend/var/log/test.log
+            backend/report-functional.xml
