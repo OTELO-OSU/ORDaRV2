@@ -3,16 +3,17 @@
     <v-card class="dataset-details-card" outlined>
       <!-- DOI + Access type + review badge + views -->
       <v-row>
-        <v-col cols="12" md="3" class="d-flex flex-column align-start">
+        <v-col cols="12" md="3" class="d-flex flex-column align-center justify-start">
           <v-img
             title="dataset was peer reviewed"
             width="150"
             height="40"
             max-width="150"
+            max-height="40"
             :src="Rlogo">
           </v-img>
         </v-col>
-        <v-col cols="12" md="6" class="d-flex justify-center align-end">
+        <v-col cols="12" md="6" class="d-flex flex-column align-center justify-start">
           <v-chip
             v-if="metadata['accessType']"
             class="access-chip align-center justify-center"
@@ -24,9 +25,9 @@
             {{ metadata['accessType'] }}
           </v-chip>
         </v-col>
-        <v-col cols="12" md="3" class="text-center pa-0 ga-0">
+        <v-col cols="12" md="3" class="d-flex flex-column align-center justify-start">
           <v-chip
-            class="doi-chip mt-5"
+            class="doi-chip"
             :class="{ 'metadata-changed': isChanged('DOI') }"
             size="small"
             label
@@ -50,7 +51,7 @@
       
 
       <!-- title -->
-       <v-card variant="flat" class="px-6">
+       <v-card variant="flat" class="px-6 mt-2">
         <v-card-title class="text-center dataset-title" :class="{ 'metadata-changed': isChanged('title') }">
         <v-icon class="mr-2">mdi-tag-search-outline</v-icon>
           {{ metadata['title'] || '' }}
@@ -58,7 +59,7 @@
         <v-card-subtitle v-if="metadata['subtitle']" class="text-center pa-2" :class="{ 'metadata-changed': isChanged('subtitle') }">
           {{ metadata['subtitle'] }}
         </v-card-subtitle>
-        <v-card-text v-if="metadata['description'] || (previousData && previousData['description'])" class="text-center text-justify px-15" :class="{ 'metadata-changed': isChanged('description') }">{{ metadata['description'] || '' }}</v-card-text>
+        <v-card-text v-if="metadata['description'] || (previousData && previousData['description'])" style="text-align-last: center;" class="text-justify px-15" :class="{ 'metadata-changed': isChanged('description') }">{{ metadata['description'] || '' }}</v-card-text>
        </v-card>
       
       <v-divider dotted ></v-divider>
