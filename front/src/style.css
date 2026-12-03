@@ -122,9 +122,11 @@ button:focus-visible {
 
 .v-app-bar .v-btn:hover,
 .v-toolbar .v-btn:hover,
-.v-list-item:hover,
+.v-list-item--link:hover,
+.v-list-item--active {
+  color: var(--color-accent) !important;
+}
 .v-tab:hover,
-.v-list-item--active,
 .v-tab--selected,
 .v-btn--active {
   color: var(--color-accent) !important;
