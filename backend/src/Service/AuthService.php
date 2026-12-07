@@ -1253,8 +1253,8 @@ class AuthService
         if (\strlen($name) > 255) throw new DataFieldTooLongException("Last name");
 
         // Update user information
-        $user->setName($name);
-        $user->setFirstname($firstname);
+        $user->setName(ucfirst($name));
+        $user->setFirstname(ucfirst($firstname));
         $roles_ini = $user->getRoles();
         $roles_ini = array_diff($roles_ini, ["ROLE_VERIFIED", "ROLE_COMPLETED"]);
         $user->setResearchField($research_field);
