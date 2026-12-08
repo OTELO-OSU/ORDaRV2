@@ -5,6 +5,7 @@
       <v-row>
         <v-col cols="12" md="3" class="d-flex flex-column align-center justify-start">
           <v-img
+          v-if="dataset.reviewed"
             title="dataset was peer reviewed"
             width="150"
             height="40"
