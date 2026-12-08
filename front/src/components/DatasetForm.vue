@@ -1500,7 +1500,11 @@ export default {
         ? this.formData._confirmedFiles
         : (this.formData?.datasetFile || [])
       const newFiles = newFilesRaw.filter(f => f && f.name).map((f, i) => ({ ...f, _key: 'new-' + i }))
-      return [...oldFiles, ...newFiles]
+      const result = [...oldFiles, ...newFiles]
+      if (newFilesRaw.length !== newFiles.length) {
+        console.log('[displayedFiles] WARNING: newFilesRaw has nameless entries!', { raw: newFilesRaw, filtered: newFiles })
+      }
+      return result
     },
     confirmedFiles() {
       const fd = this.formData || {}
