@@ -331,7 +331,7 @@
               <v-expansion-panel-text>
                 <v-row>
                   <!-- Left column -->
-                  <v-col cols="12" md="6">
+                  <v-col v-if="hasLeftContent" cols="12" :md="hasRightContent ? 6 : 12">
                     <v-card variant="outlined" class="h-100">
                       <template v-if="metadata['samples'] || (previousData && previousData['samples'])">
                         <v-card-title :class="{ 'metadata-changed': isChanged('samples') }">Sample dates</v-card-title>
@@ -379,7 +379,7 @@
                   </v-col>
 
                   <!-- Right column -->
-                  <v-col cols="12" md="6">
+                  <v-col v-if="hasRightContent" cols="12" :md="hasLeftContent ? 6 : 12">
                     <v-card variant="outlined" class="h-100">
                       <template v-if="metadata['acronyms'] || (previousData && previousData['acronyms'])">
                         <v-card-title :class="{ 'metadata-changed': isChanged('acronyms') }">Acronyms</v-card-title>
@@ -1192,6 +1192,8 @@ export default {
   },
   data() {
     return {
+      leftKeys: ['samples', 'nameSamplingPoints', 'sampleType', 'methodology'],
+      rightKeys: ['acronyms', 'identifiers', 'additionalFields'],
       listLimit: 3, // max number of items to show in the list before showing "show more"
       expandedLists: {},   // { [listKey]: true } when expanded
       fileStatus: {},   // { [file.name]: { pct: number | null } }  (absent = idle)
@@ -1330,7 +1332,8 @@ export default {
 
   },
   computed: {
-    
+    hasLeftContent() { return this.leftKeys.some(this.hasData) },
+    hasRightContent() { return this.rightKeys.some(this.hasData) },
     userEmail() {
       return this.authStore.user.email;
     },
@@ -1384,6 +1387,10 @@ export default {
     }
   },
   methods: {
+    hasData(key) {
+      const value = this.metadata?.[key] ?? this.previousData?.[key]
+      return Array.isArray(value) ? value.length > 0 : !!value
+    },
     // Raw array for a metadata key (falls back to previous version like the template does)
     listOf(key) {
       const v = this.metadata?.[key] ?? this.previousData?.[key]
