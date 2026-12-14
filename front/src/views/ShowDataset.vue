@@ -18,7 +18,6 @@
           <v-chip
             v-if="metadata['accessType']"
             class="access-chip align-center justify-center"
-            :class="metadata['accessType'] !== 'Embargoed' ? 'width-300px' : 'width-200px'"
             variant="tonal"
             :color="metadata['accessType'] !== 'Open' ? metadata['accessType'] !== 'Embargoed' ? 'error' : 'warning' : 'success'"
             :title="metadata['accessType'] !== 'Open' ? 'Access to dataset closed' : 'Dataset open access'"
@@ -3021,7 +3020,7 @@ export default {
   height: 100px !important;
   font-size: 2rem !important;
   min-height: 32px;
-  padding: 4px 14px !important;
+  padding: 4px 40px !important;
   white-space: nowrap;
 }
 

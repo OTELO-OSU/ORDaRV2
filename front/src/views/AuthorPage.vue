@@ -57,7 +57,7 @@
                                 color="primary" 
                                 variant="tonal" 
                                 width="100%" 
-                                @click="messageDialog = true">
+                                @click="checkSendingEmail()">
                                 Send an email
                             </v-btn>
                         </v-col>
@@ -138,8 +138,7 @@
             </v-card-title>
             <v-divider></v-divider>
             <v-card-text>
-                <v-text-field v-if="!grayedout" v-model="sendingEmail" label="Your email" hide-details="auto" class="mb-2"></v-text-field>
-                <v-text-field v-else v-model="sendingEmail" label="Your email" hide-details="auto" class="mb-2" disabled></v-text-field>
+                <v-text-field v-model="sendingEmail" label="Your email" hide-details="auto" class="mb-2" :disabled="grayedout"></v-text-field>
                 <v-text-field v-model="messageSubject" label="Subject" hide-details="auto" class="mb-2"></v-text-field>
                 <v-textarea v-model="message" label="Your message" rows="4" hide-details="auto" class="mb-2"></v-textarea>
                 <captcha-widget ref="captchaWidget"  v-model="altchaPayload"></captcha-widget>
@@ -185,6 +184,7 @@ export default {
             Hlogo: Hlogo,
             Ologo: Ologo,
             Rlogo: reviewLogo, 
+            sendingEmail: '',
             grayedout: false,
             message: '',
             messageSubject: '',
@@ -250,16 +250,21 @@ export default {
         isLoggedIn() {
         return this.useAuthStore.accessToken
         },
-        sendingEmail() {
-            if (!this.useAuthStore.user) return ''
-            else {
-                this.grayedout = true
-                return this.useAuthStore.user.email
-            }
-        }
     },
 
     methods: {
+        checkSendingEmail() {
+            const email = this.useAuthStore.user?.email
+
+            if (email) {
+                this.sendingEmail = email
+                this.grayedout = true      // really logged in → locked
+            } else {
+                this.sendingEmail = ''
+                this.grayedout = false     // guest → editable
+            }
+            this.messageDialog = true
+        },
         async subscribe() {
             const response = await api.post('/api/subscription/subscribe/author', { authorId: this.author.id})
             if (response.status === 200) {

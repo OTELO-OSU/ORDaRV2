@@ -1019,13 +1019,18 @@ class MailService
             $sender = $userRepo->findOneBy(['email' => $senderEmail]);
             $recipient = $userRepo->find($recipientId);
 
-            if (!$sender || !$recipient) {
-                throw new \Exception('Sender or recipient not found');
+            if (!$recipient) {
+                throw new \Exception('Recipient not found');
             }
-
+            if (!$sender) {
+                $senderLabel = 'a user on ORDaRv2';
+                $greeting = 'Hello,';
+            }
+            else{
+                $senderLabel = $sender->getFirstname() . ' ' . $sender->getName();
+                $greeting = 'Hello ' . $sender->getFirstname() . ',';
+            }
             $recipientEmails = [$recipient->getEmail()];
-            $senderLabel = $sender->getFirstname() . ' ' . $sender->getName();
-            $greeting = 'Hello ' . $sender->getFirstname() . ',';
         }
 
         $buttons = '';

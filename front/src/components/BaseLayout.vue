@@ -15,7 +15,7 @@
         ></v-img>
       </router-link>
       <span v-if="isLoggedIn" class="nav-avatar ml-2 ml-sm-4">
-        <v-avatar color="white">
+        <v-avatar>
           {{userInitial}}
         </v-avatar>
       </span>
