@@ -23,23 +23,11 @@ class Entity
     #[ORM\Column(length: 50, nullable: true)]
     private ?string $acronym = null;
 
-    #[ORM\Column(length: 50, nullable: true)]
-    private ?string $nature = null;
-
-    #[ORM\Column(length: 50, nullable: true)]
-    private ?string $legal_status = null;
-
-    #[ORM\Column(length: 50, nullable: true)]
-    private ?string $typology = null;
-
     #[ORM\Column]
     private ?bool $employer = null;
 
-    #[ORM\Column(length: 200, nullable: true)]
-    private ?string $webSite = null;
-
     #[ORM\ManyToOne(targetEntity: UniCategory::class)]
-    #[ORM\JoinColumn(name: 'category_id', referencedColumnName: 'id', nullable: true)]
+    #[ORM\JoinColumn(name: 'category_id', referencedColumnName: 'id')]
     private ?UniCategory $category = null;
 
     #[ORM\Column(length: 50, nullable: true)]
@@ -102,11 +90,6 @@ class Entity
         $this->employer = $employer;
 
         return $this;
-    }
-
-    public function getWebSite(): ?string
-    {
-        return $this->webSite;
     }
 
     public function getCategory(): ?UniCategory

@@ -16,6 +16,7 @@ class DatasetTokenAccess
     #[ORM\Column(length: 255)]
     private ?string $token = null;
 
+    #[ORM\OneToOne(targetEntity: Dataset::class)]
     #[ORM\Column]
     private ?int $datasetId = null;
 

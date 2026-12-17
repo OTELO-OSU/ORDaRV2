@@ -20,6 +20,10 @@ class DatasetDeactivated
     #[ORM\JoinTable(name: 'datasetdeactivated_user')]
     private Collection $users;
 
+    #[ORM\ManyToMany(targetEntity: User::class)]
+    #[ORM\JoinTable(name: 'datasetdeactivated_contributor')]
+    private Collection $contributors;
+
     #[ORM\ManyToMany(targetEntity: Category::class, inversedBy: 'datasets')]
     #[ORM\JoinTable(name: 'datasetdeactivated_category')]
     private Collection $categories;
@@ -34,16 +38,16 @@ class DatasetDeactivated
     #[ORM\Column]
     private \DateTimeImmutable $deactivatedAt;
 
-    #[ORM\Column(type: 'json', nullable: true)]
+    #[ORM\Column(type: 'json')]
     private ?array $metadata = [];
 
-    #[ORM\Column(type: 'json', nullable: true)]
+    #[ORM\Column(type: 'json')]
     private ?array $doc = [];
 
-    #[ORM\Column(type: 'json', nullable: true)]
+    #[ORM\Column(type: 'json')]
     private ?array $metadata_vector = [];
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(length: 255)]
     private ?string $DOI = null;
 
     #[ORM\Column(length: 50)]
@@ -71,6 +75,7 @@ class DatasetDeactivated
     {
         $this->categories = new ArrayCollection();
         $this->users = new ArrayCollection();
+        $this->contributors = new ArrayCollection();
     }
 
     public function getId(): ?int 
@@ -218,6 +223,28 @@ class DatasetDeactivated
     public function removeUser(User $user): static
     {
         $this->users->removeElement($user);
+
+        return $this;
+    }
+
+    /** @return Collection<int, User> */
+    public function getContributors(): Collection
+    {
+        return $this->contributors;
+    }
+
+    public function addContributor(User $user): static
+    {
+        if (!$this->contributors->contains($user)) {
+            $this->contributors->add($user);
+        }
+
+        return $this;
+    }
+
+    public function removeContributor(User $user): static
+    {
+        $this->contributors->removeElement($user);
 
         return $this;
     }

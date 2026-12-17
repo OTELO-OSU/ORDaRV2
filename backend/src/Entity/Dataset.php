@@ -16,7 +16,7 @@ class Dataset
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(type: 'json', nullable: true)]
+    #[ORM\Column(type: 'json')]
     private array $metadata = [];
 
     #[ORM\ManyToMany(targetEntity: Category::class, inversedBy: 'datasets')]

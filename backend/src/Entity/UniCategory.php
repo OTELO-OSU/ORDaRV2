@@ -14,7 +14,7 @@ class UniCategory
     #[ORM\Column(type: 'integer')]
     private ?int $id = null;
 
-    #[ORM\Column(type: 'string', length: 200, nullable: true)]
+    #[ORM\Column(type: 'string', length: 200)]
     private ?string $name = null;
 
     public function getId(): ?int

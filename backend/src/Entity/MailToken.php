@@ -3,7 +3,6 @@
 namespace App\Entity;
 
 use App\Repository\MailTokenRepository;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: MailTokenRepository::class)]
@@ -20,7 +19,7 @@ class MailToken
     #[ORM\Column(length: 255)]
     private ?string $token = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE)]
+    #[ORM\Column(type: 'datetime_immutable')]
     private ?\DateTimeInterface $expiration = null;
 
     public function getId(): ?int

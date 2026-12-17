@@ -7,6 +7,7 @@ use App\Entity\User;
 use App\Exception\UserNotFoundException;
 use DateInterval;
 use DateTime;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Mailer\Envelope;
@@ -323,7 +324,7 @@ class MailService
         }
 
         $token = \bin2hex(random_bytes(64));
-        $expirationDate = (new DateTime())->add(new DateInterval('PT30M'));
+        $expirationDate = (new DateTimeImmutable())->add(new DateInterval('PT30M'));
 
         $tokenRow = new MailToken();
         $tokenRow->setExpiration($expirationDate);
