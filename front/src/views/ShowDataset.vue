@@ -1,582 +1,530 @@
 <template>
   <v-container fluid class="pa-0">
     <v-card class="dataset-details-card" outlined>
-      <!-- DOI + Access type + review badge + views -->
-      <v-row>
-        <v-col cols="12" md="3" class="d-flex flex-column align-center justify-start">
-          <v-img
-          v-if="dataset.reviewed"
-            title="dataset was peer reviewed"
-            width="150"
-            height="40"
-            max-width="150"
-            max-height="40"
-            :src="Rlogo">
-          </v-img>
-        </v-col>
-        <v-col cols="12" md="6" class="d-flex flex-column align-center justify-start">
-          <v-chip
-            v-if="metadata['accessType']"
-            class="access-chip align-center justify-center"
-            variant="tonal"
-            :color="metadata['accessType'] !== 'Open' ? metadata['accessType'] !== 'Embargoed' ? 'error' : 'warning' : 'success'"
-            :title="metadata['accessType'] !== 'Open' ? 'Access to dataset closed' : 'Dataset open access'"
-            :prepend-icon="metadata['accessType'] !== 'Open' ? metadata['accessType'] !== 'Embargoed' ? 'mdi-lock' : 'mdi-lock-open' : 'mdi-lock-open-variant'">
-            {{ metadata['accessType'] }}
-          </v-chip>
-        </v-col>
-        <v-col cols="12" md="3" class="d-flex flex-column align-center justify-start">
-          <v-chip
-            class="doi-chip"
-            :class="{ 'metadata-changed': isChanged('DOI') }"
-            size="small"
-            label
-            variant="outlined"
-            :title="DOI"
-            style="cursor:pointer;"
-            @click="openDOILink = true">
-            <v-img :src="Dlogo" contain width="15" height="15" class="mr-2"/>
-            {{ currentDOI }}
-          </v-chip>
-          <div class="stats-btn stats-btn--static d-flex justify-center pa-0" v-if="!DOI.includes('DRAFT')">
-            <span class="stats-btn__content">
-              <v-icon size="18">mdi-eye-outline</v-icon>
-              <span>{{ views }}</span>
-            </span>
-            <v-btn @click="shareDialog=true" icon="mdi-share-variant-outline" variant="text" v-if="metadata['accessType'] === 'Open'"></v-btn>
-          </div>
-        </v-col>
-      </v-row>
-      
-      
+      <div v-if="loading">
+        <v-progress-circular indeterminate color="primary"></v-progress-circular>
+        <p>Loading dataset information...</p>
+      </div>
+      <div v-else-if="error">
+        <v-alert v-if="error === 'Dataset deleted'" type="warning">The dataset has been deactivated.</v-alert>
+        <v-alert v-else type="error">Dataset inaccessible. <p>Please retry later; if the issue persists, contact us with the doi number you are trying to reach.</p></v-alert>
+      </div>
+      <div v-else>
+        <!-- DOI + Access type + review badge + views -->
+        <v-row>
+          <v-col cols="12" md="3" class="d-flex flex-column align-center justify-start">
+            <v-img
+            v-if="dataset.reviewed"
+              title="dataset was peer reviewed"
+              width="150"
+              height="40"
+              max-width="150"
+              max-height="40"
+              :src="Rlogo">
+            </v-img>
+          </v-col>
+          <v-col cols="12" md="6" class="d-flex flex-column align-center justify-start">
+            <v-chip
+              v-if="metadata['accessType']"
+              class="access-chip align-center justify-center"
+              variant="tonal"
+              :color="metadata['accessType'] !== 'Open' ? metadata['accessType'] !== 'Embargoed' ? 'error' : 'warning' : 'success'"
+              :title="metadata['accessType'] !== 'Open' ? 'Access to dataset closed' : 'Dataset open access'"
+              :prepend-icon="metadata['accessType'] !== 'Open' ? metadata['accessType'] !== 'Embargoed' ? 'mdi-lock' : 'mdi-lock-open' : 'mdi-lock-open-variant'">
+              {{ metadata['accessType'] }}
+            </v-chip>
+          </v-col>
+          <v-col cols="12" md="3" class="d-flex flex-column align-center justify-start">
+            <v-chip
+              class="doi-chip"
+              :class="{ 'metadata-changed': isChanged('DOI') }"
+              size="small"
+              label
+              variant="outlined"
+              :title="DOI"
+              style="cursor:pointer;"
+              @click="openDOILink = true">
+              <v-img :src="Dlogo" contain width="15" height="15" class="mr-2"/>
+              {{ currentDOI }}
+            </v-chip>
+            <div class="stats-btn stats-btn--static d-flex justify-center pa-0" v-if="!DOI.includes('DRAFT')">
+              <span class="stats-btn__content">
+                <v-icon size="18">mdi-eye-outline</v-icon>
+                <span>{{ views }}</span>
+              </span>
+              <v-btn @click="shareDialog=true" icon="mdi-share-variant-outline" variant="text" v-if="metadata['accessType'] === 'Open'"></v-btn>
+            </div>
+          </v-col>
+        </v-row>
+        
+        <!-- title -->
+        <v-card variant="flat" class="px-6 mt-2">
+          <v-card-title class="text-center dataset-title" :class="{ 'metadata-changed': isChanged('title') }">
+          <v-icon class="mr-2">mdi-tag-search-outline</v-icon>
+            {{ metadata['title'] || '' }}
+          </v-card-title>
+          <v-card-subtitle v-if="metadata['subtitle']" class="text-center pa-2" :class="{ 'metadata-changed': isChanged('subtitle') }">
+            {{ metadata['subtitle'] }}
+          </v-card-subtitle>
+          <v-card-text v-if="metadata['description'] || (previousData && previousData['description'])" style="text-align-last: center;" class="text-justify px-15" :class="{ 'metadata-changed': isChanged('description') }">{{ metadata['description'] || '' }}</v-card-text>
+        </v-card>
+        
+        <v-divider dotted ></v-divider>
 
-      <!-- title -->
-       <v-card variant="flat" class="px-6 mt-2">
-        <v-card-title class="text-center dataset-title" :class="{ 'metadata-changed': isChanged('title') }">
-        <v-icon class="mr-2">mdi-tag-search-outline</v-icon>
-          {{ metadata['title'] || '' }}
-        </v-card-title>
-        <v-card-subtitle v-if="metadata['subtitle']" class="text-center pa-2" :class="{ 'metadata-changed': isChanged('subtitle') }">
-          {{ metadata['subtitle'] }}
-        </v-card-subtitle>
-        <v-card-text v-if="metadata['description'] || (previousData && previousData['description'])" style="text-align-last: center;" class="text-justify px-15" :class="{ 'metadata-changed': isChanged('description') }">{{ metadata['description'] || '' }}</v-card-text>
-       </v-card>
-      
-      <v-divider dotted ></v-divider>
-
-      <v-card-text>
-        <div v-if="loading">
-          <v-progress-circular indeterminate color="primary"></v-progress-circular>
-          <p>Loading dataset information...</p>
-        </div>
-        <div v-else-if="error">
-          <v-alert v-if="error === 'Dataset deleted'" type="warning">The dataset has been deactivated.</v-alert>
-          <v-alert v-else type="error">Dataset inaccessible. <p>Please retry later; if the issue persists, contact us with the doi number you are trying to reach.</p></v-alert>
-        </div>
-        <div v-else class="dataset-info">
-          <v-row no-gutters>
-            <v-col v-if="metadata['project'] || (previousData && previousData['project'])" class="pa-0 ga-0 ma-0">
-              <v-card class="pa-0 ma-0" flat>
-                <v-card-title v-if="metadata['project'] || (previousData && previousData['project'])" :class="{ 'metadata-changed': isChanged('project') }">
-                  <v-icon size="small">mdi-folder-outline</v-icon>
-                  Project
-                </v-card-title>
-                <v-card-text v-if="metadata['project'] || (previousData && previousData['project'])" class="ml-5" :class="{ 'metadata-changed': isChanged('project') }">{{ metadata['project'] || '' }}</v-card-text>
-              </v-card>
-            </v-col>
-            <v-col class="pa-0 ma-0" v-if="version">
-              <v-card class="pa-0 ma-0" flat>
-                <v-card-title v-if="version" :class="{ 'metadata-changed': isChanged('version') }">
-                  <v-icon size="small">mdi-source-branch</v-icon>
-                  Version
-                </v-card-title>
-                <v-card-text v-if="version" class="ml-5"  :class="{ 'metadata-changed': isChanged('version') }" style="cursor: pointer;" @click="askVersionNumber" >{{ version }}</v-card-text>
-              </v-card>
-            </v-col>
-            <v-col class="pa-0 ma-0" v-if="metadata['license'] || (previousData && previousData['license'])">
-              <v-card class="pa-0 ma-0" flat>
-                <v-card-title :class="{ 'metadata-changed': isChanged('license') }">
-                  <v-icon size="small">mdi-scale-balance</v-icon>
-                  License
-                </v-card-title>
-                <v-card-text class="ml-5" :class="{ 'metadata-changed': isChanged('license') }">
-                  <v-img
-                    width="80"
-                    height="35"
-                    v-if="metadata['license']"
-                    :title="metadata['license']"
-                    :src="findLicenseImg(metadata['license'])"
-                    @click="openLicenseLink(metadata['license'])"
-                    style="cursor: pointer;"
-                    class="pt-0 pb-0 mb-0"
-                    />
-                </v-card-text>
-              </v-card>
-            </v-col>
-            <v-col class="pa-0 ma-0">
-              <v-card variant="outlined">
-                <v-card-text class="pa-3">
-                  <div class="d-flex align-center">
-                    <v-icon class="mx-1">mdi-calendar</v-icon>
-                    <v-divider vertical class="mx-2"></v-divider>
-                    <div class="flex-grow-1">
-                      <div :class="{ 'metadata-changed': isChanged('date') }">
-                        Creation: {{ formattedDate(dataset['date']) }}
-                      </div>
-                      <v-divider
-                        v-if="metadata['embargoDate']"
-                        class="my-2"
-                        style="border-style: dotted"
-                      ></v-divider>
-                      <div
-                        v-if="metadata['embargoDate']"
-                        :class="{ 'metadata-changed': isChanged('embargoDate') }"
-                      >
-                        Public release: {{ formattedDate(metadata['embargoDate']) }}
+        <v-card-text>
+          <div class="dataset-info">
+            <v-row no-gutters>
+              <v-col v-if="metadata['project'] || (previousData && previousData['project'])" class="pa-0 ga-0 ma-0">
+                <v-card class="pa-0 ma-0" flat>
+                  <v-card-title v-if="metadata['project'] || (previousData && previousData['project'])" :class="{ 'metadata-changed': isChanged('project') }">
+                    <v-icon size="small">mdi-folder-outline</v-icon>
+                    Project
+                  </v-card-title>
+                  <v-card-text v-if="metadata['project'] || (previousData && previousData['project'])" class="ml-5" :class="{ 'metadata-changed': isChanged('project') }">{{ metadata['project'] || '' }}</v-card-text>
+                </v-card>
+              </v-col>
+              <v-col class="pa-0 ma-0" v-if="version">
+                <v-card class="pa-0 ma-0" flat>
+                  <v-card-title v-if="version" :class="{ 'metadata-changed': isChanged('version') }">
+                    <v-icon size="small">mdi-source-branch</v-icon>
+                    Version
+                  </v-card-title>
+                  <v-card-text v-if="version" class="ml-5"  :class="{ 'metadata-changed': isChanged('version') }" style="cursor: pointer;" @click="askVersionNumber" >{{ version }}</v-card-text>
+                </v-card>
+              </v-col>
+              <v-col class="pa-0 ma-0" v-if="metadata['license'] || (previousData && previousData['license'])">
+                <v-card class="pa-0 ma-0" flat>
+                  <v-card-title :class="{ 'metadata-changed': isChanged('license') }">
+                    <v-icon size="small">mdi-scale-balance</v-icon>
+                    License
+                  </v-card-title>
+                  <v-card-text class="ml-5" :class="{ 'metadata-changed': isChanged('license') }">
+                    <v-img
+                      width="80"
+                      height="35"
+                      v-if="metadata['license']"
+                      :title="metadata['license']"
+                      :src="findLicenseImg(metadata['license'])"
+                      @click="openLicenseLink(metadata['license'])"
+                      style="cursor: pointer;"
+                      class="pt-0 pb-0 mb-0"
+                      />
+                  </v-card-text>
+                </v-card>
+              </v-col>
+              <v-col class="pa-0 ma-0">
+                <v-card variant="outlined">
+                  <v-card-text class="pa-3">
+                    <div class="d-flex align-center">
+                      <v-icon class="mx-1">mdi-calendar</v-icon>
+                      <v-divider vertical class="mx-2"></v-divider>
+                      <div class="flex-grow-1">
+                        <div :class="{ 'metadata-changed': isChanged('date') }">
+                          Creation: {{ formattedDate(dataset['date']) }}
+                        </div>
+                        <v-divider
+                          v-if="metadata['embargoDate']"
+                          class="my-2"
+                          style="border-style: dotted"
+                        ></v-divider>
+                        <div
+                          v-if="metadata['embargoDate']"
+                          :class="{ 'metadata-changed': isChanged('embargoDate') }"
+                        >
+                          Public release: {{ formattedDate(metadata['embargoDate']) }}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </v-card-text>
-              </v-card>
-            </v-col>
-          </v-row>
+                  </v-card-text>
+                </v-card>
+              </v-col>
+            </v-row>
 
-          <v-divider dotted v-if="metadata['citationDoi'] || (previousData && previousData['citationDoi']) || metadata['scientificDomain'] || (previousData && previousData['scientificDomain']) || metadata['keywords'] || (previousData && previousData['keywords'])"></v-divider>
+            <v-divider dotted v-if="metadata['citationDoi'] || (previousData && previousData['citationDoi']) || metadata['scientificDomain'] || (previousData && previousData['scientificDomain']) || metadata['keywords'] || (previousData && previousData['keywords'])"></v-divider>
 
-          <v-row no-gutters class="mb-2">
-            <v-col v-if="metadata['citationDoi'] || (previousData && previousData['citationDoi'])">
-              <v-card class="pa-0 ma-0" flat>
-                <v-card-title v-if="hasCitationDoi" :class="{ 'metadata-changed': isChanged('citationDoi') }">
-                  <div class="d-flex align-center">
-                    <v-img :src="Dlogo" contain width="25" height="25" max-width="25" class="mr-2"/>
-                    Citation DOI
-                  </div>
-                </v-card-title>
-                <v-card-text v-if="hasCitationDoi" :class="{ 'metadata-changed': isChanged('citationDoi') }">
-                  <v-list v-if="hasCitationDoi" lines="one">
-                    <v-list-item  v-for="(doi, index) in visibleItems('citationDoi', citationDoiList)" :key="`citation-doi-${index}`" prepend-icon='mdi-link-variant' @click="openCitationDoi(doi.doi)" style="cursor: pointer;">
-                      <v-list-item-title>
-                        {{ doi.doi }}
-                      </v-list-item-title>
-                      <v-list-item-subtitle v-if="doi.title.length>0 && doi.authors.length>0">
-                        {{ doi.title }} (by {{ doi.authors }})
-                      </v-list-item-subtitle>
-                      <v-list-item-subtitle v-else-if="doi.title.length>0">
-                        {{ doi.title }}
-                      </v-list-item-subtitle>
-                      <v-list-item-subtitle v-else-if="doi.authors.length>0">
-                        By {{ doi.authors }}
-                      </v-list-item-subtitle>
-                    </v-list-item>
-                  </v-list>
-                  <ListToggle :expanded="!!expandedLists.citationDoi" :total="citationDoiList.length" :limit="listLimit" @toggle="toggleList('citationDoi')" />
-                </v-card-text>
-              </v-card>
-            </v-col>
-            <v-col v-if="metadata['scientificDomain'] || (previousData && previousData['scientificDomain'])">
-              <v-card class="pa-0 ma-0" flat>
-                <v-card-title v-if="metadata['scientificDomain'] || (previousData && previousData['scientificDomain'])" :class="{ 'metadata-changed': isChanged('scientificDomain') }">
-                  <v-icon size="small">mdi-periodic-table</v-icon>
-                  Scientific Domain
-                <v-btn v-if="metadata['scientificDomain'] || (previousData && previousData['scientificDomain'])"
-                  size="x-small"
-                  icon="mdi-help-circle"
-                  variant="text"
-                  @click="fastsearchInfo = true"
-                  class="mr-1"
-                >
-                </v-btn>
-                </v-card-title>
-                <v-card-text v-if="metadata['scientificDomain']" :class="{ 'metadata-changed': isChanged('scientificDomain') }">
-                  <v-list v-if="metadata['scientificDomain'] || (previousData && previousData['scientificDomain'])" lines="one">
-                    <v-list-item v-for="category in visibleItems('scientificDomain', listOf('scientificDomain'))" :key="category" prepend-icon='mdi-periodic-table' :title="category" @click="searchByCategory(category)" style="cursor: pointer;">
-                    </v-list-item>
-                  </v-list>
-                  <ListToggle :expanded="!!expandedLists.scientificDomain" :total="listOf('scientificDomain').length" :limit="listLimit" @toggle="toggleList('scientificDomain')" />
-                </v-card-text>
-              </v-card>
-            </v-col>
-            <v-col v-if="metadata['keywords'] || (previousData && previousData['keywords'])">
-              <v-card class="pa-0 ma-0" flat>
-                <v-card-title v-if="metadata['keywords'] || (previousData && previousData['keywords'])" :class="{ 'metadata-changed': isChanged('keywords') }">
-                  <v-icon size="small">mdi-script-text-key-outline</v-icon>
-                  Keywords
-                <v-btn
-                  size="x-small"
-                  icon="mdi-help-circle"
-                  variant="text"
-                  @click="fastsearchInfo = true"
-                  class="mr-1"
-                >
-                </v-btn>
-                </v-card-title>
-                <v-card-text v-if="metadata['keywords']" :class="{ 'metadata-changed': isChanged('keywords') }">
-                  <v-list v-if="metadata['keywords'] || (previousData && previousData['keywords'])" lines="one">
-                    <v-list-item v-for="keyword in visibleItems('keywords', listOf('keywords'))" :key="keyword"  prepend-icon='mdi-script-text-key-outline' :title="keyword" @click="searchByKeyword(keyword)" style="cursor: pointer;">
-                    </v-list-item>
-                  </v-list>
-                  <ListToggle :expanded="!!expandedLists.keywords" :total="listOf('keywords').length" :limit="listLimit" @toggle="toggleList('keywords')" />
-                </v-card-text>
-              </v-card>
-            </v-col>
-          </v-row>      
-          
-          <v-expansion-panels ref="leftExpansionPanelsRef" v-model="openPanelLeft" variant="popout">
-            <v-expansion-panel v-if="(metadata['author'] && metadata['author'].length > 0) || (metadata['contributors'] && metadata['contributors'].length > 0) || (metadata['institutions'] && metadata['institutions'].length > 0) || (metadata['fundings'] && metadata['fundings'].length > 0) || (metadata['publisher']) || (previousData && ((previousData['author'] && previousData['author'].length > 0) || (previousData['contributors'] && previousData['contributors'].length > 0) || (previousData['institutions'] && previousData['institutions'].length > 0) || (previousData['fundings'] && previousData['fundings'].length > 0) || previousData['publisher']))">
-              <v-expansion-panel-title :class="{ 'metadata-changed': isChanged('author') || isChanged('contributors') || isChanged('institutions') || isChanged('fundings') || isChanged('publisher') }">
-                <h1 class="text-h5">Contributors</h1>
-              </v-expansion-panel-title>
-              <v-expansion-panel-text>
-                <v-row>
-                  <!-- Left column -->
-                  <v-col cols="12" md="6">
-                    <v-card variant="outlined" class="h-100">
-                      <v-card-title :class="{ 'metadata-changed': isChanged('author') }">Authors</v-card-title>
-                      <v-card-text>
-                        <v-list two-line>
-                          <v-list-item  v-for="(author, index) in visibleItems('author', listOf('author'))" prepend-icon="mdi-account" :key="index" :class="{ 'metadata-changed': isChanged('author') }">
-                            <v-list-item-title>
-                              <a v-if="author.id" :href=" '/author/' + author.id">{{ author.firstname + ' ' + author.lastname }}</a>
-                              <span v-else>{{ author.firstname + ' ' + author.lastname }}</span>
-                            </v-list-item-title>
-                            <v-list-item-subtitle v-if="author.orcid">
-                              <span style="display:inline-flex; align-items:center; gap:8px;">
-                                <span>{{ author.orcid }}</span>
-                                <a :href="'https://orcid.org/' + author.orcid" target="_blank" rel="noopener">
-                                  <v-img :src="Ologo" contain width="18" height="18" />
-                                </a>
-                              </span>
-                            </v-list-item-subtitle>
-                            <v-list-item-subtitle v-if="author.institution" class="mt-1">
-                              <span>{{ author.institution.name }}</span>
-                            </v-list-item-subtitle>
-                          </v-list-item>
-                        </v-list>
-                        <ListToggle :expanded="!!expandedLists.author" :total="listOf('author').length" :limit="listLimit" @toggle="toggleList('author')" />
-                      </v-card-text>
-
-                      <template v-if="(metadata['contributors'] && metadata['contributors'].length > 0) || (previousData && previousData['contributors'] && previousData['contributors'].length > 0)">
-                        <v-divider variant="dotted"></v-divider>
-                        <v-card-title :class="{ 'metadata-changed': isChanged('contributors') }">Other contributors</v-card-title>
-                        <v-card-text :class="{ 'metadata-changed': isChanged('contributors') }">
-                          <v-list>
-                            <v-list-item v-for="(contributor, index) in visibleItems('contributors', listOf('contributors'))" :key="index" prepend-icon="mdi-account">
-                              <v-list-item-title>
-                                <a v-if="contributor.id" :href="'/author/' + contributor.id">{{ [contributor.firstname, contributor.lastname].filter(Boolean).join(' ') }}</a>
-                                <span v-else>{{ [contributor.firstname, contributor.lastname].filter(Boolean).join(' ') }}</span>
-                              </v-list-item-title>
-                              <v-list-item-subtitle v-if="contributor.orcid">
-                                <a :href="'https://orcid.org/' + contributor.orcid" target="_blank" rel="noopener">{{ contributor.orcid }}</a>
-                              </v-list-item-subtitle>
-                              <v-list-item-subtitle v-if="contributor.type">{{ contributor.type.join(', ') }}</v-list-item-subtitle>
-                              <v-list-item-subtitle v-if="contributor.institution?.name">{{ contributor.institution.name }}</v-list-item-subtitle>
-                            </v-list-item>
-                          </v-list>
-                          <ListToggle :expanded="!!expandedLists.contributors" :total="listOf('contributors').length" :limit="listLimit" @toggle="toggleList('contributors')" />
-                        </v-card-text>
-                      </template>
-                    </v-card>
-                  </v-col>
-
-                  <!-- Right column -->
-                  <v-col cols="12" md="6">
-                    <v-card variant="outlined" class="h-100">
-                      <template v-if="(metadata['institutions'] && metadata['institutions'].length > 0) || (previousData && previousData['institutions'] && previousData['institutions'].length > 0)">
-                        <v-card-title :class="{ 'metadata-changed': isChanged('institutions') }">Institutions</v-card-title>
-                        <v-card-text>
-                          <v-list lines="one">
-                            <v-list-item v-for="(institution, index) in visibleItems('institutions', listOf('institutions'))" :key="index" prepend-icon="mdi-office-building" :title="institution.name" :class="{ 'metadata-changed': isChanged('institutions') }">
-                              <v-list-item-subtitle v-if="institution.ror">
-                                <a :href="institution.ror" target="_blank" rel="noopener">{{ institution.ror }}</a>
-                              </v-list-item-subtitle>
-                            </v-list-item>
-                          </v-list>
-                          <ListToggle :expanded="!!expandedLists.institutions" :total="listOf('institutions').length" :limit="listLimit" @toggle="toggleList('institutions')" />
-                        </v-card-text>
-                      </template>
-
-                      <template v-if="(metadata['fundings'] && metadata['fundings'].length > 0) || (previousData && previousData['fundings'] && previousData['fundings'].length > 0)">
-                        <v-divider variant="dotted"></v-divider>
-                        <v-card-title :class="{ 'metadata-changed': isChanged('fundings') }">Fundings</v-card-title>
-                        <v-card-text>
-                          <v-list lines="one">
-                            <v-list-item v-for="(funding, index) in visibleItems('fundings', listOf('fundings'))" :key="index" prepend-icon="mdi-currency-usd" :title="funding.name">
-                              <v-list-item-subtitle v-if="funding.ror">
-                                <a :href="funding.ror" target="_blank" rel="noopener">{{ funding.ror }}</a>
-                              </v-list-item-subtitle>
-                            </v-list-item>
-                          </v-list>
-                          <ListToggle :expanded="!!expandedLists.fundings" :total="listOf('fundings').length" :limit="listLimit" @toggle="toggleList('fundings')" />
-                        </v-card-text>
-                      </template>
-
-                      <template v-if="metadata['publisher'] || (previousData && previousData['publisher'])">
-                        <v-divider variant="dotted"></v-divider>
-                        <v-card-title :class="{ 'metadata-changed': isChanged('publisher') }">Publisher</v-card-title>
-                        <v-card-text class="ml-5">
-                          {{ metadata['publisher']?.name || '' }}
-                          <p><a :href="metadata['publisher']?.ror" target="_blank" rel="noopener">{{ metadata['publisher']?.ror || '' }}</a></p>
-                        </v-card-text>
-                      </template>
-                    </v-card>
-                  </v-col>
-                </v-row>
-              </v-expansion-panel-text>
-            </v-expansion-panel>
-            <v-expansion-panel v-if="metadata['samples'] || metadata['sampleType'] || metadata['methodology'] || metadata['acronyms'] || metadata['identifiers'] || metadata['additionalFields'] || metadata['nameSamplingPoints'] || (previousData && (previousData['samples'])) || (previousData && (previousData['sampleType']|| previousData['methodology'] || previousData['acronyms'] || previousData['identifiers'] || previousData['additionalFields'] || previousData['nameSamplingPoints']))">
-              <v-expansion-panel-title :class="{ 'metadata-changed': isChanged('samples') || isChanged('methodology') || isChanged('acronyms') || isChanged('identifiers') || isChanged('additionalFields') || isChanged('license') || isChanged('nameSamplingPoints') || isChanged('sampleType') }">
-                <h1 class="text-h5">Details</h1>
-              </v-expansion-panel-title>
-              <v-expansion-panel-text>
-                <v-row>
-                  <!-- Left column -->
-                  <v-col v-if="hasLeftContent" cols="12" :md="hasRightContent ? 6 : 12">
-                    <v-card variant="outlined" class="h-100">
-                      <template v-if="metadata['samples'] || (previousData && previousData['samples'])">
-                        <v-card-title :class="{ 'metadata-changed': isChanged('samples') }">Sample dates</v-card-title>
-                        <v-card-text>
-                          <v-list lines="one">
-                            <v-list-item v-for="(sample, index) in visibleItems('samples', listOf('samples'))" :key="index" prepend-icon="mdi-clipboard-text-clock" :title="sample.sampleDate ? sample.sampleDate : (sample.sampleStartDate + ' to ' + sample.sampleEndDate)"></v-list-item>
-                          </v-list>
-                          <ListToggle :expanded="!!expandedLists.samples" :total="listOf('samples').length" :limit="listLimit" @toggle="toggleList('samples')" />
-                        </v-card-text>
-                        <v-divider variant="dotted"></v-divider>
-                      </template>
-
-                      <template v-if="metadata['nameSamplingPoints'] || (previousData && previousData['nameSamplingPoints'])">
-                        <v-card-title :class="{ 'metadata-changed': isChanged('nameSamplingPoints') }">Sampling points without coordinates</v-card-title>
-                        <v-card-text :class="{ 'metadata-changed': isChanged('nameSamplingPoints') }">
-                          <v-list lines="one">
-                            <v-list-item v-for="(sample, index) in visibleItems('nameSamplingPoints', listOf('nameSamplingPoints'))" :key="index" prepend-icon="mdi-map-marker" :title="sample.name" :subtitle="sample.description"></v-list-item>
-                          </v-list>
-                          <ListToggle :expanded="!!expandedLists.nameSamplingPoints" :total="listOf('nameSamplingPoints').length" :limit="listLimit" @toggle="toggleList('nameSamplingPoints')" />
-                        </v-card-text>
-                        <v-divider variant="dotted"></v-divider>
-                      </template>
-
-                      <template v-if="metadata['sampleType'] || (previousData && previousData['sampleType'])">
-                        <v-card-title :class="{ 'metadata-changed': isChanged('sampleType') }">Sample types</v-card-title>
-                        <v-card-text>
-                          <v-list lines="one">
-                            <v-list-item v-for="(sample, index) in visibleItems('sampleType', listOf('sampleType'))" :key="index" prepend-icon="mdi-clipboard-text-clock" :title="sample"></v-list-item>
-                          </v-list>
-                          <ListToggle :expanded="!!expandedLists.sampleType" :total="listOf('sampleType').length" :limit="listLimit" @toggle="toggleList('sampleType')" />
-                        </v-card-text>
-                        <v-divider variant="dotted"></v-divider>
-                      </template>
-
-                      <template v-if="metadata['methodology'] || (previousData && previousData['methodology'])">
-                        <v-card-title :class="{ 'metadata-changed': isChanged('methodology') }">Methodology</v-card-title>
-                        <v-card-text>
-                          <v-list lines="one">
-                            <v-list-item v-for="(method, index) in visibleItems('methodology', listOf('methodology'))" :key="index" prepend-icon="mdi-cog" :title="method.keyword" :subtitle="method.description"></v-list-item>
-                          </v-list>
-                          <ListToggle :expanded="!!expandedLists.methodology" :total="listOf('methodology').length" :limit="listLimit" @toggle="toggleList('methodology')" />
-                        </v-card-text>
-                      </template>
-                    </v-card>
-                  </v-col>
-
-                  <!-- Right column -->
-                  <v-col v-if="hasRightContent" cols="12" :md="hasLeftContent ? 6 : 12">
-                    <v-card variant="outlined" class="h-100">
-                      <template v-if="metadata['acronyms'] || (previousData && previousData['acronyms'])">
-                        <v-card-title :class="{ 'metadata-changed': isChanged('acronyms') }">Acronyms</v-card-title>
-                        <v-card-text>
-                          <v-list lines="one">
-                            <v-list-item v-for="(acronym, index) in visibleItems('acronyms', listOf('acronyms'))" :key="index" prepend-icon="mdi-format-letter-case" :title="acronym.acronym" :subtitle="acronym.description"></v-list-item>
-                          </v-list>
-                          <ListToggle :expanded="!!expandedLists.acronyms" :total="listOf('acronyms').length" :limit="listLimit" @toggle="toggleList('acronyms')" />
-                        </v-card-text>
-                        <v-divider variant="dotted"></v-divider>
-                      </template>
-
-                      <template v-if="metadata['identifiers'] || (previousData && previousData['identifiers'])">
-                        <v-card-title :class="{ 'metadata-changed': isChanged('identifiers') }">Identifiers</v-card-title>
-                        <v-card-text>
-                          <v-list lines="one">
-                            <v-list-item v-for="(identifier, index) in visibleItems('identifiers', listOf('identifiers'))" :key="index" prepend-icon="mdi-tag" :title="identifier.type" :subtitle="identifier.value"></v-list-item>
-                          </v-list>
-                          <ListToggle :expanded="!!expandedLists.identifiers" :total="listOf('identifiers').length" :limit="listLimit" @toggle="toggleList('identifiers')" />
-                        </v-card-text>
-                        <v-divider variant="dotted" v-if="metadata['additionalFields'] || (previousData && previousData['additionalFields'])"></v-divider>
-                      </template>
-
-                      <div v-for="(field, index) in (metadata['additionalFields'] || (previousData && previousData['additionalFields']) || [])" :key="index">
-                        <v-card-title :class="{ 'metadata-changed': isChanged(field.name) }">{{ field.name }}</v-card-title>
-                        <v-card-text>
-                          <p>{{ field.value }}</p>
-                        </v-card-text>
-                        <v-divider variant="dotted"></v-divider>
-                      </div>
-                    </v-card>
-                  </v-col>
-                </v-row>
-              </v-expansion-panel-text>
-            </v-expansion-panel>
-            <v-divider class="mt-2 mb-2" v-if="(metadata['measurements'] || (previousData && previousData['measurements'])) || (metadata['sampling points'] || (previousData && previousData['sampling points'])) || (files && files.length > 0)" opacity="0%"></v-divider>
-            <v-expansion-panel v-if="files && files.length > 0">
-                <v-expansion-panel-title :class="{ 'metadata-changed': isChanged('files') }">
-                  <h1 class="text-h5">Files</h1>
+            <v-row no-gutters class="mb-2">
+              <v-col v-if="metadata['citationDoi'] || (previousData && previousData['citationDoi'])">
+                <v-card class="pa-0 ma-0" flat>
+                  <v-card-title v-if="hasCitationDoi" :class="{ 'metadata-changed': isChanged('citationDoi') }">
+                    <div class="d-flex align-center">
+                      <v-img :src="Dlogo" contain width="25" height="25" max-width="25" class="mr-2"/>
+                      Citation DOI
+                    </div>
+                  </v-card-title>
+                  <v-card-text v-if="hasCitationDoi" :class="{ 'metadata-changed': isChanged('citationDoi') }">
+                    <v-list v-if="hasCitationDoi" lines="one">
+                      <v-list-item  v-for="(doi, index) in visibleItems('citationDoi', citationDoiList)" :key="`citation-doi-${index}`" prepend-icon='mdi-link-variant' @click="openCitationDoi(doi.doi)" style="cursor: pointer;">
+                        <v-list-item-title>
+                          {{ doi.doi }}
+                        </v-list-item-title>
+                        <v-list-item-subtitle v-if="doi.title.length>0 && doi.authors.length>0">
+                          {{ doi.title }} (by {{ doi.authors }})
+                        </v-list-item-subtitle>
+                        <v-list-item-subtitle v-else-if="doi.title.length>0">
+                          {{ doi.title }}
+                        </v-list-item-subtitle>
+                        <v-list-item-subtitle v-else-if="doi.authors.length>0">
+                          By {{ doi.authors }}
+                        </v-list-item-subtitle>
+                      </v-list-item>
+                    </v-list>
+                    <ListToggle :expanded="!!expandedLists.citationDoi" :total="citationDoiList.length" :limit="listLimit" @toggle="toggleList('citationDoi')" />
+                  </v-card-text>
+                </v-card>
+              </v-col>
+              <v-col v-if="metadata['scientificDomain'] || (previousData && previousData['scientificDomain'])">
+                <v-card class="pa-0 ma-0" flat>
+                  <v-card-title v-if="metadata['scientificDomain'] || (previousData && previousData['scientificDomain'])" :class="{ 'metadata-changed': isChanged('scientificDomain') }">
+                    <v-icon size="small">mdi-periodic-table</v-icon>
+                    Scientific Domain
+                  <v-btn v-if="metadata['scientificDomain'] || (previousData && previousData['scientificDomain'])"
+                    size="x-small"
+                    icon="mdi-help-circle"
+                    variant="text"
+                    @click="fastsearchInfo = true"
+                    class="mr-1"
+                  >
+                  </v-btn>
+                  </v-card-title>
+                  <v-card-text v-if="metadata['scientificDomain']" :class="{ 'metadata-changed': isChanged('scientificDomain') }">
+                    <v-list v-if="metadata['scientificDomain'] || (previousData && previousData['scientificDomain'])" lines="one">
+                      <v-list-item v-for="category in visibleItems('scientificDomain', listOf('scientificDomain'))" :key="category" prepend-icon='mdi-periodic-table' :title="category" @click="searchByCategory(category)" style="cursor: pointer;">
+                      </v-list-item>
+                    </v-list>
+                    <ListToggle :expanded="!!expandedLists.scientificDomain" :total="listOf('scientificDomain').length" :limit="listLimit" @toggle="toggleList('scientificDomain')" />
+                  </v-card-text>
+                </v-card>
+              </v-col>
+              <v-col v-if="metadata['keywords'] || (previousData && previousData['keywords'])">
+                <v-card class="pa-0 ma-0" flat>
+                  <v-card-title v-if="metadata['keywords'] || (previousData && previousData['keywords'])" :class="{ 'metadata-changed': isChanged('keywords') }">
+                    <v-icon size="small">mdi-script-text-key-outline</v-icon>
+                    Keywords
+                  <v-btn
+                    size="x-small"
+                    icon="mdi-help-circle"
+                    variant="text"
+                    @click="fastsearchInfo = true"
+                    class="mr-1"
+                  >
+                  </v-btn>
+                  </v-card-title>
+                  <v-card-text v-if="metadata['keywords']" :class="{ 'metadata-changed': isChanged('keywords') }">
+                    <v-list v-if="metadata['keywords'] || (previousData && previousData['keywords'])" lines="one">
+                      <v-list-item v-for="keyword in visibleItems('keywords', listOf('keywords'))" :key="keyword"  prepend-icon='mdi-script-text-key-outline' :title="keyword" @click="searchByKeyword(keyword)" style="cursor: pointer;">
+                      </v-list-item>
+                    </v-list>
+                    <ListToggle :expanded="!!expandedLists.keywords" :total="listOf('keywords').length" :limit="listLimit" @toggle="toggleList('keywords')" />
+                  </v-card-text>
+                </v-card>
+              </v-col>
+            </v-row>      
+            
+            <v-expansion-panels ref="leftExpansionPanelsRef" v-model="openPanelLeft" variant="popout">
+              <v-expansion-panel v-if="(metadata['author'] && metadata['author'].length > 0) || (metadata['contributors'] && metadata['contributors'].length > 0) || (metadata['institutions'] && metadata['institutions'].length > 0) || (metadata['fundings'] && metadata['fundings'].length > 0) || (metadata['publisher']) || (previousData && ((previousData['author'] && previousData['author'].length > 0) || (previousData['contributors'] && previousData['contributors'].length > 0) || (previousData['institutions'] && previousData['institutions'].length > 0) || (previousData['fundings'] && previousData['fundings'].length > 0) || previousData['publisher']))">
+                <v-expansion-panel-title :class="{ 'metadata-changed': isChanged('author') || isChanged('contributors') || isChanged('institutions') || isChanged('fundings') || isChanged('publisher') }">
+                  <h1 class="text-h5">Contributors</h1>
                 </v-expansion-panel-title>
                 <v-expansion-panel-text>
-                  <v-card v-for="(file, idx) in files" :key="file.name" :value="file.name" variant="text">
-                    <v-divider></v-divider>
-                    <v-card-title class="d-flex align-center ga-2">
-                      <v-progress-linear
-                        v-if="fileStatus[file.name]"
-                        :indeterminate="fileStatus[file.name].pct == null"
-                        :model-value="fileStatus[file.name].pct || 0"
-                        color="#F39200" height="3" />
-                      <span class="ml-1" @click.stop="downloadFile(file)" style="cursor: pointer;">{{ file.name }}</span>
-                      <div class="file-actions" style="margin-left:auto; display:inline-flex; align-items:right; gap:12px;">
-                        <v-icon size="18" v-if="visualitionPossible(file)" @click.stop="openPreviewDialog(file)">mdi-eye-outline</v-icon>
-                        <v-icon v-else size="18" color="secondary" title="Preview not available for this file type">mdi-eye-off-outline</v-icon>
-                        <template v-if="fileStatus[file.name]">
-                          <span v-if="fileStatus[file.name].pct != null" class="text-caption">{{ fileStatus[file.name].pct }}%</span>
-                          <v-progress-circular
-                            :indeterminate="fileStatus[file.name].pct == null"
-                            :model-value="fileStatus[file.name].pct || 0"
-                            size="18" width="2" />
+                  <v-row>
+                    <!-- Left column -->
+                    <v-col cols="12" md="6">
+                      <v-card variant="outlined" class="h-100">
+                        <v-card-title :class="{ 'metadata-changed': isChanged('author') }">Authors</v-card-title>
+                        <v-card-text>
+                          <v-list two-line>
+                            <v-list-item  v-for="(author, index) in visibleItems('author', listOf('author'))" prepend-icon="mdi-account" :key="index" :class="{ 'metadata-changed': isChanged('author') }">
+                              <v-list-item-title>
+                                <a v-if="author.id" :href=" '/author/' + author.id">{{ author.firstname + ' ' + author.lastname }}</a>
+                                <span v-else>{{ author.firstname + ' ' + author.lastname }}</span>
+                              </v-list-item-title>
+                              <v-list-item-subtitle v-if="author.orcid">
+                                <span style="display:inline-flex; align-items:center; gap:8px;">
+                                  <span>{{ author.orcid }}</span>
+                                  <a :href="'https://orcid.org/' + author.orcid" target="_blank" rel="noopener">
+                                    <v-img :src="Ologo" contain width="18" height="18" />
+                                  </a>
+                                </span>
+                              </v-list-item-subtitle>
+                              <v-list-item-subtitle v-if="author.institution" class="mt-1">
+                                <span>{{ author.institution.name }}</span>
+                              </v-list-item-subtitle>
+                            </v-list-item>
+                          </v-list>
+                          <ListToggle :expanded="!!expandedLists.author" :total="listOf('author').length" :limit="listLimit" @toggle="toggleList('author')" />
+                        </v-card-text>
+
+                        <template v-if="(metadata['contributors'] && metadata['contributors'].length > 0) || (previousData && previousData['contributors'] && previousData['contributors'].length > 0)">
+                          <v-divider variant="dotted"></v-divider>
+                          <v-card-title :class="{ 'metadata-changed': isChanged('contributors') }">Other contributors</v-card-title>
+                          <v-card-text :class="{ 'metadata-changed': isChanged('contributors') }">
+                            <v-list>
+                              <v-list-item v-for="(contributor, index) in visibleItems('contributors', listOf('contributors'))" :key="index" prepend-icon="mdi-account">
+                                <v-list-item-title>
+                                  <a v-if="contributor.id" :href="'/author/' + contributor.id">{{ [contributor.firstname, contributor.lastname].filter(Boolean).join(' ') }}</a>
+                                  <span v-else>{{ [contributor.firstname, contributor.lastname].filter(Boolean).join(' ') }}</span>
+                                </v-list-item-title>
+                                <v-list-item-subtitle v-if="contributor.orcid">
+                                  <a :href="'https://orcid.org/' + contributor.orcid" target="_blank" rel="noopener">{{ contributor.orcid }}</a>
+                                </v-list-item-subtitle>
+                                <v-list-item-subtitle v-if="contributor.type">{{ contributor.type.join(', ') }}</v-list-item-subtitle>
+                                <v-list-item-subtitle v-if="contributor.institution?.name">{{ contributor.institution.name }}</v-list-item-subtitle>
+                              </v-list-item>
+                            </v-list>
+                            <ListToggle :expanded="!!expandedLists.contributors" :total="listOf('contributors').length" :limit="listLimit" @toggle="toggleList('contributors')" />
+                          </v-card-text>
                         </template>
-                        <v-icon v-else size="18" @click.stop="downloadFile(file)">mdi-download-outline</v-icon>
-                      </div>
-                    </v-card-title>
-                    <v-card-subtitle><div style="margin-left:12px; display:inline-flex; align-items:center;">
-                      <v-icon icon="mdi-download-outline" size="18" class="mr-1"></v-icon>
-                      <span>{{ currentFileDownloadCount(file) }}</span>
-                      <span class="ml-2"> | </span>
-                      <strong style="margin-right:6px" class="ml-2">Hash:</strong>
-                      <template v-if="file">
-                        <span v-if="file.hash">{{ file.hash }}</span>
-                        <span v-else-if="hashing[file.name] != null" class="text-muted">Computing… {{ hashing[file.name] }}%</span>
-                        <span v-else class="text-muted">Not available</span>
-                      </template>
-                      <span v-else class="text-muted">No file selected</span>
-                    </div>
-                  </v-card-subtitle>
-                  <v-spacer></v-spacer>
-                  </v-card>
+                      </v-card>
+                    </v-col>
+
+                    <!-- Right column -->
+                    <v-col cols="12" md="6">
+                      <v-card variant="outlined" class="h-100">
+                        <template v-if="(metadata['institutions'] && metadata['institutions'].length > 0) || (previousData && previousData['institutions'] && previousData['institutions'].length > 0)">
+                          <v-card-title :class="{ 'metadata-changed': isChanged('institutions') }">Institutions</v-card-title>
+                          <v-card-text>
+                            <v-list lines="one">
+                              <v-list-item v-for="(institution, index) in visibleItems('institutions', listOf('institutions'))" :key="index" prepend-icon="mdi-office-building" :title="institution.name" :class="{ 'metadata-changed': isChanged('institutions') }">
+                                <v-list-item-subtitle v-if="institution.ror">
+                                  <a :href="institution.ror" target="_blank" rel="noopener">{{ institution.ror }}</a>
+                                </v-list-item-subtitle>
+                              </v-list-item>
+                            </v-list>
+                            <ListToggle :expanded="!!expandedLists.institutions" :total="listOf('institutions').length" :limit="listLimit" @toggle="toggleList('institutions')" />
+                          </v-card-text>
+                        </template>
+
+                        <template v-if="(metadata['fundings'] && metadata['fundings'].length > 0) || (previousData && previousData['fundings'] && previousData['fundings'].length > 0)">
+                          <v-divider variant="dotted"></v-divider>
+                          <v-card-title :class="{ 'metadata-changed': isChanged('fundings') }">Fundings</v-card-title>
+                          <v-card-text>
+                            <v-list lines="one">
+                              <v-list-item v-for="(funding, index) in visibleItems('fundings', listOf('fundings'))" :key="index" prepend-icon="mdi-currency-usd" :title="funding.name">
+                                <v-list-item-subtitle v-if="funding.ror">
+                                  <a :href="funding.ror" target="_blank" rel="noopener">{{ funding.ror }}</a>
+                                </v-list-item-subtitle>
+                              </v-list-item>
+                            </v-list>
+                            <ListToggle :expanded="!!expandedLists.fundings" :total="listOf('fundings').length" :limit="listLimit" @toggle="toggleList('fundings')" />
+                          </v-card-text>
+                        </template>
+
+                        <template v-if="metadata['publisher'] || (previousData && previousData['publisher'])">
+                          <v-divider variant="dotted"></v-divider>
+                          <v-card-title :class="{ 'metadata-changed': isChanged('publisher') }">Publisher</v-card-title>
+                          <v-card-text class="ml-5">
+                            {{ metadata['publisher']?.name || '' }}
+                            <p><a :href="metadata['publisher']?.ror" target="_blank" rel="noopener">{{ metadata['publisher']?.ror || '' }}</a></p>
+                          </v-card-text>
+                        </template>
+                      </v-card>
+                    </v-col>
+                  </v-row>
                 </v-expansion-panel-text>
-            </v-expansion-panel>
-            <v-expansion-panel v-if="metadata['measurements']">
-                <v-expansion-panel-title :class="{ 'metadata-changed': isChanged('measurements') }">
-                  <h1 class="text-h5">Measurements</h1>
+              </v-expansion-panel>
+              <v-expansion-panel v-if="metadata['samples'] || metadata['sampleType'] || metadata['methodology'] || metadata['acronyms'] || metadata['identifiers'] || metadata['additionalFields'] || metadata['nameSamplingPoints'] || (previousData && (previousData['samples'])) || (previousData && (previousData['sampleType']|| previousData['methodology'] || previousData['acronyms'] || previousData['identifiers'] || previousData['additionalFields'] || previousData['nameSamplingPoints']))">
+                <v-expansion-panel-title :class="{ 'metadata-changed': isChanged('samples') || isChanged('methodology') || isChanged('acronyms') || isChanged('identifiers') || isChanged('additionalFields') || isChanged('license') || isChanged('nameSamplingPoints') || isChanged('sampleType') }">
+                  <h1 class="text-h5">Details</h1>
+                </v-expansion-panel-title>
+                <v-expansion-panel-text>
+                  <v-row>
+                    <!-- Left column -->
+                    <v-col v-if="hasLeftContent" cols="12" :md="hasRightContent ? 6 : 12">
+                      <v-card variant="outlined" class="h-100">
+                        <template v-if="metadata['samples'] || (previousData && previousData['samples'])">
+                          <v-card-title :class="{ 'metadata-changed': isChanged('samples') }">Sample dates</v-card-title>
+                          <v-card-text>
+                            <v-list lines="one">
+                              <v-list-item v-for="(sample, index) in visibleItems('samples', listOf('samples'))" :key="index" prepend-icon="mdi-clipboard-text-clock" :title="sample.sampleDate ? sample.sampleDate : (sample.sampleStartDate + ' to ' + sample.sampleEndDate)"></v-list-item>
+                            </v-list>
+                            <ListToggle :expanded="!!expandedLists.samples" :total="listOf('samples').length" :limit="listLimit" @toggle="toggleList('samples')" />
+                          </v-card-text>
+                          <v-divider variant="dotted"></v-divider>
+                        </template>
+
+                        <template v-if="metadata['nameSamplingPoints'] || (previousData && previousData['nameSamplingPoints'])">
+                          <v-card-title :class="{ 'metadata-changed': isChanged('nameSamplingPoints') }">Sampling points without coordinates</v-card-title>
+                          <v-card-text :class="{ 'metadata-changed': isChanged('nameSamplingPoints') }">
+                            <v-list lines="one">
+                              <v-list-item v-for="(sample, index) in visibleItems('nameSamplingPoints', listOf('nameSamplingPoints'))" :key="index" prepend-icon="mdi-map-marker" :title="sample.name" :subtitle="sample.description"></v-list-item>
+                            </v-list>
+                            <ListToggle :expanded="!!expandedLists.nameSamplingPoints" :total="listOf('nameSamplingPoints').length" :limit="listLimit" @toggle="toggleList('nameSamplingPoints')" />
+                          </v-card-text>
+                          <v-divider variant="dotted"></v-divider>
+                        </template>
+
+                        <template v-if="metadata['sampleType'] || (previousData && previousData['sampleType'])">
+                          <v-card-title :class="{ 'metadata-changed': isChanged('sampleType') }">Sample types</v-card-title>
+                          <v-card-text>
+                            <v-list lines="one">
+                              <v-list-item v-for="(sample, index) in visibleItems('sampleType', listOf('sampleType'))" :key="index" prepend-icon="mdi-clipboard-text-clock" :title="sample"></v-list-item>
+                            </v-list>
+                            <ListToggle :expanded="!!expandedLists.sampleType" :total="listOf('sampleType').length" :limit="listLimit" @toggle="toggleList('sampleType')" />
+                          </v-card-text>
+                          <v-divider variant="dotted"></v-divider>
+                        </template>
+
+                        <template v-if="metadata['methodology'] || (previousData && previousData['methodology'])">
+                          <v-card-title :class="{ 'metadata-changed': isChanged('methodology') }">Methodology</v-card-title>
+                          <v-card-text>
+                            <v-list lines="one">
+                              <v-list-item v-for="(method, index) in visibleItems('methodology', listOf('methodology'))" :key="index" prepend-icon="mdi-cog" :title="method.keyword" :subtitle="method.description"></v-list-item>
+                            </v-list>
+                            <ListToggle :expanded="!!expandedLists.methodology" :total="listOf('methodology').length" :limit="listLimit" @toggle="toggleList('methodology')" />
+                          </v-card-text>
+                        </template>
+                      </v-card>
+                    </v-col>
+
+                    <!-- Right column -->
+                    <v-col v-if="hasRightContent" cols="12" :md="hasLeftContent ? 6 : 12">
+                      <v-card variant="outlined" class="h-100">
+                        <template v-if="metadata['acronyms'] || (previousData && previousData['acronyms'])">
+                          <v-card-title :class="{ 'metadata-changed': isChanged('acronyms') }">Acronyms</v-card-title>
+                          <v-card-text>
+                            <v-list lines="one">
+                              <v-list-item v-for="(acronym, index) in visibleItems('acronyms', listOf('acronyms'))" :key="index" prepend-icon="mdi-format-letter-case" :title="acronym.acronym" :subtitle="acronym.description"></v-list-item>
+                            </v-list>
+                            <ListToggle :expanded="!!expandedLists.acronyms" :total="listOf('acronyms').length" :limit="listLimit" @toggle="toggleList('acronyms')" />
+                          </v-card-text>
+                          <v-divider variant="dotted"></v-divider>
+                        </template>
+
+                        <template v-if="metadata['identifiers'] || (previousData && previousData['identifiers'])">
+                          <v-card-title :class="{ 'metadata-changed': isChanged('identifiers') }">Identifiers</v-card-title>
+                          <v-card-text>
+                            <v-list lines="one">
+                              <v-list-item v-for="(identifier, index) in visibleItems('identifiers', listOf('identifiers'))" :key="index" prepend-icon="mdi-tag" :title="identifier.type" :subtitle="identifier.value"></v-list-item>
+                            </v-list>
+                            <ListToggle :expanded="!!expandedLists.identifiers" :total="listOf('identifiers').length" :limit="listLimit" @toggle="toggleList('identifiers')" />
+                          </v-card-text>
+                          <v-divider variant="dotted" v-if="metadata['additionalFields'] || (previousData && previousData['additionalFields'])"></v-divider>
+                        </template>
+
+                        <div v-for="(field, index) in (metadata['additionalFields'] || (previousData && previousData['additionalFields']) || [])" :key="index">
+                          <v-card-title :class="{ 'metadata-changed': isChanged(field.name) }">{{ field.name }}</v-card-title>
+                          <v-card-text>
+                            <p>{{ field.value }}</p>
+                          </v-card-text>
+                          <v-divider variant="dotted"></v-divider>
+                        </div>
+                      </v-card>
+                    </v-col>
+                  </v-row>
+                </v-expansion-panel-text>
+              </v-expansion-panel>
+              <v-divider class="mt-2 mb-2" v-if="(metadata['measurements'] || (previousData && previousData['measurements'])) || (metadata['sampling points'] || (previousData && previousData['sampling points'])) || (files && files.length > 0)" opacity="0%"></v-divider>
+              <v-expansion-panel v-if="files && files.length > 0">
+                  <v-expansion-panel-title :class="{ 'metadata-changed': isChanged('files') }">
+                    <h1 class="text-h5">Files</h1>
+                  </v-expansion-panel-title>
+                  <v-expansion-panel-text>
+                    <v-card v-for="(file, idx) in files" :key="file.name" :value="file.name" variant="text">
+                      <v-divider></v-divider>
+                      <v-card-title class="d-flex align-center ga-2">
+                        <v-progress-linear
+                          v-if="fileStatus[file.name]"
+                          :indeterminate="fileStatus[file.name].pct == null"
+                          :model-value="fileStatus[file.name].pct || 0"
+                          color="#F39200" height="3" />
+                        <span class="ml-1" @click.stop="downloadFile(file)" style="cursor: pointer;">{{ file.name }}</span>
+                        <div class="file-actions" style="margin-left:auto; display:inline-flex; align-items:right; gap:12px;">
+                          <v-icon size="18" v-if="visualitionPossible(file)" @click.stop="openPreviewDialog(file)">mdi-eye-outline</v-icon>
+                          <v-icon v-else size="18" color="secondary" title="Preview not available for this file type">mdi-eye-off-outline</v-icon>
+                          <template v-if="fileStatus[file.name]">
+                            <span v-if="fileStatus[file.name].pct != null" class="text-caption">{{ fileStatus[file.name].pct }}%</span>
+                            <v-progress-circular
+                              :indeterminate="fileStatus[file.name].pct == null"
+                              :model-value="fileStatus[file.name].pct || 0"
+                              size="18" width="2" />
+                          </template>
+                          <v-icon v-else size="18" @click.stop="downloadFile(file)">mdi-download-outline</v-icon>
+                        </div>
+                      </v-card-title>
+                      <v-card-subtitle><div style="margin-left:12px; display:inline-flex; align-items:center;">
+                        <v-icon icon="mdi-download-outline" size="18" class="mr-1"></v-icon>
+                        <span>{{ currentFileDownloadCount(file) }}</span>
+                        <span class="ml-2"> | </span>
+                        <strong style="margin-right:6px" class="ml-2">Hash:</strong>
+                        <template v-if="file">
+                          <span v-if="file.hash">{{ file.hash }}</span>
+                          <span v-else-if="hashing[file.name] != null" class="text-muted">Computing… {{ hashing[file.name] }}%</span>
+                          <span v-else class="text-muted">Not available</span>
+                        </template>
+                        <span v-else class="text-muted">No file selected</span>
+                      </div>
+                    </v-card-subtitle>
+                    <v-spacer></v-spacer>
+                    </v-card>
+                  </v-expansion-panel-text>
+              </v-expansion-panel>
+              <v-expansion-panel v-if="metadata['measurements']">
+                  <v-expansion-panel-title :class="{ 'metadata-changed': isChanged('measurements') }">
+                    <h1 class="text-h5">Measurements</h1>
+                  </v-expansion-panel-title>
+                  <v-expansion-panel-text>
+                    <v-card-text>
+                      <v-card variant="outlined" class="mb-3">
+                      <v-data-table-virtual
+                        :headers="[
+                          { title: 'Nature', value: 'nature', sortable: true },
+                          { title: 'Abbreviation', value: 'abbreviation' },
+                          { title: 'Unit', value: 'unit' },
+                        ]"
+                        fixed-header
+                        :items="metadata['measurements']"
+                        variant="outlined"
+                      >
+                      </v-data-table-virtual>
+                      </v-card>
+                    </v-card-text>
+                  </v-expansion-panel-text>
+              </v-expansion-panel>
+              <v-expansion-panel v-if="metadata['sampling points']" @click="renderMap">
+                <v-expansion-panel-title :class="{ 'metadata-changed': isChanged('sampling points') }">
+                  <h1 class="text-h5">Sampling Points Map</h1>
                 </v-expansion-panel-title>
                 <v-expansion-panel-text>
                   <v-card-text>
-                    <v-card variant="outlined" class="mb-3">
-                    <v-data-table-virtual
-                      :headers="[
-                        { title: 'Nature', value: 'nature', sortable: true },
-                        { title: 'Abbreviation', value: 'abbreviation' },
-                        { title: 'Unit', value: 'unit' },
-                      ]"
-                      fixed-header
-                      :items="metadata['measurements']"
-                      variant="outlined"
-                    >
-                    </v-data-table-virtual>
-                    </v-card>
+                    <div id="map-container" ref="mapContainer" @click.stop style="width: 100%; height: 500px; border-radius: 4px; margin-bottom: 16px;"></div>
+                    <p style="font-size: 12px; color: #424242; text-align: center;">Click on map points to view sampling point details</p>
+                    <p style="font-size: 12px; color: #424242; text-align: center;">Use the scroll wheel to zoom in/out and click and drag to move around.</p>          
                   </v-card-text>
                 </v-expansion-panel-text>
-            </v-expansion-panel>
-            <v-expansion-panel v-if="metadata['sampling points']" @click="renderMap">
-              <v-expansion-panel-title :class="{ 'metadata-changed': isChanged('sampling points') }">
-                <h1 class="text-h5">Sampling Points Map</h1>
-              </v-expansion-panel-title>
-              <v-expansion-panel-text>
-                <v-card-text>
-                  <div id="map-container" ref="mapContainer" @click.stop style="width: 100%; height: 500px; border-radius: 4px; margin-bottom: 16px;"></div>
-                  <p style="font-size: 12px; color: #424242; text-align: center;">Click on map points to view sampling point details</p>
-                  <p style="font-size: 12px; color: #424242; text-align: center;">Use the scroll wheel to zoom in/out and click and drag to move around.</p>          
-                </v-card-text>
-              </v-expansion-panel-text>
-            </v-expansion-panel>
-          </v-expansion-panels>
-        </div>
-      </v-card-text>
-
-      <v-card-actions v-if="lastversion && (isAuthor || isAdmin || isReviewer) && !error">
-        <v-row>
-          <v-col cols="12" md="3" class="dataset-action-col">
-            <v-btn 
-              @click="askVersionNumber" 
-              color="primary" 
-              variant="tonal" 
-              class="dataset-action-btn"
-              width="100%"
-              prepend-icon="mdi-history">
-              <span class="dataset-action-btn__label">Search other versions</span>
-            </v-btn>
-          </v-col>
-          <v-col cols="12" md="3" class="dataset-action-col">
-            <v-btn 
-              @click="manageDatasetDialog=true" 
-              color="primary" 
-              variant="tonal" 
-              class="dataset-action-btn"
-              width="100%" 
-              prepend-icon="mdi-ballot-outline"
-              v-if="lastversion && (isAuthor || isAdmin || (isReviewer && dataset && !dataset.reviewed))">
-              <span class="dataset-action-btn__label">Manage dataset</span>
-            </v-btn>
-          </v-col>
-          <v-col cols="12" md="3" class="dataset-action-col">
-          <div style="width:100%">
-            <v-btn @click="downloadZIP" :disabled="zipLoading" prepend-icon="mdi-folder-zip-outline"
-                  color="#F39200" variant="outlined" class="dataset-action-btn" width="100%" v-if="files && files.length > 0 && (metadata['accessType'] === 'Open' || isAdmin || isAuthor || isReviewer || isAuthorized)">
-              <span class="dataset-action-btn__label">
-                <template v-if="zipLoading">
-                  {{ zipPhase === 'compressing' ? 'Creating ZIP…' : 'Downloading…' }} {{ zipProgress }}%
-                </template>
-                <template v-else>download files as ZIP</template>
-              </span>
-            </v-btn>
-            <v-progress-linear v-if="zipLoading" :model-value="zipProgress" color="#F39200" height="4" class="mt-1" />
+              </v-expansion-panel>
+            </v-expansion-panels>
           </div>
-          </v-col>
-          <v-col cols="12" md="3" class="dataset-action-col">
-            <v-btn 
-              color="#F39200" 
-              variant="outlined" 
-              @click="metadownloadDialog = true" 
-              class="dataset-action-btn"
-              width="100%"
-              prepend-icon="mdi-download">
-              <span class="dataset-action-btn__label">Download metadata</span>
-            </v-btn>
-          </v-col>
-        </v-row>
-      </v-card-actions>
-      <v-card-actions v-else-if="lastversion && (metadata['accessType'] != 'Open' && !isAuthorized ) && !error">
-         <v-row>
-          <v-col cols="12" md="3" class="dataset-action-col">
-            <v-btn 
-              @click="askVersionNumber" 
-              color="primary" 
-              variant="tonal" 
-              class="dataset-action-btn"
-              width="100%"
-              prepend-icon="mdi-history">
-              <span class="dataset-action-btn__label">Search other versions</span>
-            </v-btn>
-          </v-col>
-          <v-col cols="12" md="3" class="dataset-action-col">
-            <v-btn v-if="metadata['accessType'] !== 'Open' && !DOI.includes('DRAFT') && !isAuthorized && !isAdmin && !isAuthor && !isReviewer"
-              variant = "tonal"
-              prepend-icon="mdi-lock-open-alert"
-              color="primary"
-              class="dataset-action-btn"
-              width="100%"
-              @click="openAccessDialog = true">
-              <span class="dataset-action-btn__label">Request Access</span>
-            </v-btn>
-          </v-col>
-          <v-col cols="12" md="3" class="dataset-action-col">
+        </v-card-text>
+
+        <v-card-actions v-if="lastversion && (isAuthor || isAdmin || isReviewer) && !error">
+          <v-row>
+            <v-col cols="12" md="3" class="dataset-action-col">
+              <v-btn 
+                @click="askVersionNumber" 
+                color="primary" 
+                variant="tonal" 
+                class="dataset-action-btn"
+                width="100%"
+                prepend-icon="mdi-history">
+                <span class="dataset-action-btn__label">Search other versions</span>
+              </v-btn>
+            </v-col>
+            <v-col cols="12" md="3" class="dataset-action-col">
+              <v-btn 
+                @click="manageDatasetDialog=true" 
+                color="primary" 
+                variant="tonal" 
+                class="dataset-action-btn"
+                width="100%" 
+                prepend-icon="mdi-ballot-outline"
+                v-if="lastversion && (isAuthor || isAdmin || (isReviewer && dataset && !dataset.reviewed))">
+                <span class="dataset-action-btn__label">Manage dataset</span>
+              </v-btn>
+            </v-col>
+            <v-col cols="12" md="3" class="dataset-action-col">
             <div style="width:100%">
               <v-btn @click="downloadZIP" :disabled="zipLoading" prepend-icon="mdi-folder-zip-outline"
-                    color="#F39200" variant="tonal" class="dataset-action-btn" width="100%" v-if="files && files.length > 0 && (metadata['accessType'] === 'Open' || isAdmin || isAuthor || isReviewer || isAuthorized)">
+                    color="#F39200" variant="outlined" class="dataset-action-btn" width="100%" v-if="files && files.length > 0 && (metadata['accessType'] === 'Open' || isAdmin || isAuthor || isReviewer || isAuthorized)">
                 <span class="dataset-action-btn__label">
                   <template v-if="zipLoading">
                     {{ zipPhase === 'compressing' ? 'Creating ZIP…' : 'Downloading…' }} {{ zipProgress }}%
@@ -586,60 +534,112 @@
               </v-btn>
               <v-progress-linear v-if="zipLoading" :model-value="zipProgress" color="#F39200" height="4" class="mt-1" />
             </div>
-          </v-col>
-          <v-col cols="12" md="3" class="dataset-action-col">
-            <v-btn 
-              @click="metadownloadDialog = true" 
-              prepend-icon="mdi-download" 
-              color="#F39200" 
-              variant="tonal" 
-              class="dataset-action-btn"
-              width="100%">
-              <span class="dataset-action-btn__label">Download metadata</span>
-            </v-btn>
-          </v-col>
-        </v-row>
-      </v-card-actions>
-      <v-card-actions v-else-if="!error">
-        <v-row>
-          <v-col cols="12" md="4" class="dataset-action-col">
-            <v-btn 
-              @click="askVersionNumber" 
-              color="primary" 
-              variant="tonal" 
-              class="dataset-action-btn"
-              width="100%"
-              prepend-icon="mdi-history">
-              <span class="dataset-action-btn__label">Search other versions</span>
-            </v-btn>
-          </v-col>
-          <v-col cols="12" md="4" class="dataset-action-col">
-            <div style="width:100%">
-              <v-btn @click="downloadZIP" :disabled="zipLoading" prepend-icon="mdi-folder-zip-outline"
-                    color="#F39200" variant="tonal" class="dataset-action-btn" width="100%" v-if="files && files.length > 0 && (metadata['accessType'] === 'Open' || isAdmin || isAuthor || isReviewer || isAuthorized)">
-                <span class="dataset-action-btn__label">
-                  <template v-if="zipLoading">
-                    {{ zipPhase === 'compressing' ? 'Creating ZIP…' : 'Downloading…' }} {{ zipProgress }}%
-                  </template>
-                  <template v-else>download files as ZIP</template>
-                </span>
+            </v-col>
+            <v-col cols="12" md="3" class="dataset-action-col">
+              <v-btn 
+                color="#F39200" 
+                variant="outlined" 
+                @click="metadownloadDialog = true" 
+                class="dataset-action-btn"
+                width="100%"
+                prepend-icon="mdi-download">
+                <span class="dataset-action-btn__label">Download metadata</span>
               </v-btn>
-              <v-progress-linear v-if="zipLoading" :model-value="zipProgress" color="#F39200" height="4" class="mt-1" />
-            </div>
-          </v-col>
-          <v-col cols="12" md="4" class="dataset-action-col">
-            <v-btn 
-              @click="metadownloadDialog = true" 
-              prepend-icon="mdi-download" 
-              color="#F39200" 
-              variant="tonal" 
-              class="dataset-action-btn"
-              width="100%">
-              <span class="dataset-action-btn__label">Download metadata</span>
-            </v-btn>
-          </v-col>
-        </v-row>
-      </v-card-actions>
+            </v-col>
+          </v-row>
+        </v-card-actions>
+        <v-card-actions v-else-if="lastversion && (metadata['accessType'] != 'Open' && !isAuthorized ) && !error">
+          <v-row>
+            <v-col cols="12" md="3" class="dataset-action-col">
+              <v-btn 
+                @click="askVersionNumber" 
+                color="primary" 
+                variant="tonal" 
+                class="dataset-action-btn"
+                width="100%"
+                prepend-icon="mdi-history">
+                <span class="dataset-action-btn__label">Search other versions</span>
+              </v-btn>
+            </v-col>
+            <v-col cols="12" md="3" class="dataset-action-col">
+              <v-btn v-if="metadata['accessType'] !== 'Open' && !DOI.includes('DRAFT') && !isAuthorized && !isAdmin && !isAuthor && !isReviewer"
+                variant = "tonal"
+                prepend-icon="mdi-lock-open-alert"
+                color="primary"
+                class="dataset-action-btn"
+                width="100%"
+                @click="openAccessDialog = true">
+                <span class="dataset-action-btn__label">Request Access</span>
+              </v-btn>
+            </v-col>
+            <v-col cols="12" md="3" class="dataset-action-col">
+              <div style="width:100%">
+                <v-btn @click="downloadZIP" :disabled="zipLoading" prepend-icon="mdi-folder-zip-outline"
+                      color="#F39200" variant="tonal" class="dataset-action-btn" width="100%" v-if="files && files.length > 0 && (metadata['accessType'] === 'Open' || isAdmin || isAuthor || isReviewer || isAuthorized)">
+                  <span class="dataset-action-btn__label">
+                    <template v-if="zipLoading">
+                      {{ zipPhase === 'compressing' ? 'Creating ZIP…' : 'Downloading…' }} {{ zipProgress }}%
+                    </template>
+                    <template v-else>download files as ZIP</template>
+                  </span>
+                </v-btn>
+                <v-progress-linear v-if="zipLoading" :model-value="zipProgress" color="#F39200" height="4" class="mt-1" />
+              </div>
+            </v-col>
+            <v-col cols="12" md="3" class="dataset-action-col">
+              <v-btn 
+                @click="metadownloadDialog = true" 
+                prepend-icon="mdi-download" 
+                color="#F39200" 
+                variant="tonal" 
+                class="dataset-action-btn"
+                width="100%">
+                <span class="dataset-action-btn__label">Download metadata</span>
+              </v-btn>
+            </v-col>
+          </v-row>
+        </v-card-actions>
+        <v-card-actions v-else-if="!error">
+          <v-row>
+            <v-col cols="12" md="4" class="dataset-action-col">
+              <v-btn 
+                @click="askVersionNumber" 
+                color="primary" 
+                variant="tonal" 
+                class="dataset-action-btn"
+                width="100%"
+                prepend-icon="mdi-history">
+                <span class="dataset-action-btn__label">Search other versions</span>
+              </v-btn>
+            </v-col>
+            <v-col cols="12" md="4" class="dataset-action-col">
+              <div style="width:100%">
+                <v-btn @click="downloadZIP" :disabled="zipLoading" prepend-icon="mdi-folder-zip-outline"
+                      color="#F39200" variant="tonal" class="dataset-action-btn" width="100%" v-if="files && files.length > 0 && (metadata['accessType'] === 'Open' || isAdmin || isAuthor || isReviewer || isAuthorized)">
+                  <span class="dataset-action-btn__label">
+                    <template v-if="zipLoading">
+                      {{ zipPhase === 'compressing' ? 'Creating ZIP…' : 'Downloading…' }} {{ zipProgress }}%
+                    </template>
+                    <template v-else>download files as ZIP</template>
+                  </span>
+                </v-btn>
+                <v-progress-linear v-if="zipLoading" :model-value="zipProgress" color="#F39200" height="4" class="mt-1" />
+              </div>
+            </v-col>
+            <v-col cols="12" md="4" class="dataset-action-col">
+              <v-btn 
+                @click="metadownloadDialog = true" 
+                prepend-icon="mdi-download" 
+                color="#F39200" 
+                variant="tonal" 
+                class="dataset-action-btn"
+                width="100%">
+                <span class="dataset-action-btn__label">Download metadata</span>
+              </v-btn>
+            </v-col>
+          </v-row>
+        </v-card-actions>
+      </div>
     </v-card>
 
     <v-spacer class="mb-2"></v-spacer>
