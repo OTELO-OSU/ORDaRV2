@@ -4,10 +4,10 @@
  */
 
 // Environment variables for ORCID authentication
-const VUE_HOST = import.meta.env.VITE_API_URL
-const ORCID_CLIENT_ID = import.meta.env.VITE_ORCID_CLIENT_ID
+const VUE_HOST = window.__CONFIG__?.API_URL || import.meta.env.VITE_API_URL;
+const ORCID_CLIENT_ID = window.__CONFIG__?.VITE_ORCID_CLIENT_ID || import.meta.env.VITE_ORCID_CLIENT_ID;
 const ORCID_REDIRECT_URI = `${VUE_HOST}/orcid`
-const ORCID_DOMAIN = import.meta.env.VITE_ORCID_DOMAIN
+const ORCID_DOMAIN = window.__CONFIG__?.ORCID_DOMAIN || import.meta.env.VITE_ORCID_DOMAIN
 
 /**
  * ORCID authentication URL with OAuth parameters

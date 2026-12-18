@@ -1,0 +1,112 @@
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+'] # v1.0.0, v2.3.14, ...
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    uses: ./.github/workflows/backend-tests.yml
+    secrets: inherit
+
+  frontend-tests:
+    uses: ./.github/workflows/frontend-tests.yml
+
+  docker-build:
+    uses: ./.github/workflows/docker-build.yml
+
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.vars.outputs.version }}
+      registry: ${{ steps.vars.outputs.registry }}
+    steps:
+      - id: vars
+        # Tag v1.2.3 gives version 1.2.3. GHCR image names must be lowercase.
+        run: |
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          echo "registry=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+  # Built first: worker and elastica-reindex are built FROM it
+  php:
+    needs: [setup, backend-tests, frontend-tests, docker-build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./docker/php-fpm/Dockerfile
+          push: true
+          tags: |
+            ${{ needs.setup.outputs.registry }}/php:${{ needs.setup.outputs.version }}
+            ${{ needs.setup.outputs.registry }}/php:latest
+          cache-from: type=registry,ref=${{ needs.setup.outputs.registry }}/php:buildcache
+          cache-to: type=registry,ref=${{ needs.setup.outputs.registry }}/php:buildcache,mode=max
+
+  images:
+    needs: [setup, php]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: nginx,            context: ".",                file: docker/nginx/Dockerfile }
+          - { name: worker,           context: ".",                file: docker/worker/Dockerfile }
+          - { name: elastica-reindex, context: ".",                file: docker/elastica-reindex/Dockerfile }
+          - { name: database,         context: ".",                file: docker/database/Dockerfile }
+          - { name: elasticsearch,    context: ".",                file: docker/elasticsearch/Dockerfile }
+          - { name: es-init,          context: docker/es-init,     file: docker/es-init/Dockerfile }
+          - { name: embedding,        context: docker/embedding,   file: docker/embedding/Dockerfile.embedding }
+          - { name: oai-api,          context: ".",                file: docker/oai_api/Dockerfile }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          tags: |
+            ${{ needs.setup.outputs.registry }}/${{ matrix.name }}:${{ needs.setup.outputs.version }}
+            ${{ needs.setup.outputs.registry }}/${{ matrix.name }}:latest
+          build-args: |
+            BASE_IMAGE=${{ needs.setup.outputs.registry }}/php:${{ needs.setup.outputs.version }}
+            EMBEDDING_MODEL_REVISION=${{ vars.EMBEDDING_MODEL_REVISION }}
+          cache-from: type=registry,ref=${{ needs.setup.outputs.registry }}/${{ matrix.name }}:buildcache
+          cache-to: type=registry,ref=${{ needs.setup.outputs.registry }}/${{ matrix.name }}:buildcache,mode=max
+
+  # Creates the GitHub release page, only once all images are pushed
+  github-release:
+    needs: [images]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

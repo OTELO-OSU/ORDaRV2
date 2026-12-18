@@ -1,0 +1,28 @@
+name: Docker build
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "backend/**"
+      - "front/**"
+      - "oai_api/**"
+      - "docker/**"
+      - "docker-compose.yml"
+      - ".dockerignore"
+      - ".github/workflows/docker-build.yml"
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  docker-build:
+    runs-on: ubuntu-latest
+    env:
+      EMBEDDING_MODEL_REVISION: ${{ vars.EMBEDDING_MODEL_REVISION }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: touch .env
+      - run: docker compose build php
+      - run: docker compose --profile jobs build

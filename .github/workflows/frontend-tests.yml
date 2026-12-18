@@ -2,13 +2,11 @@ name: Frontend tests
 
 on:
   push:
+    branches: ["**"]
     paths:
       - "front/**"
       - ".github/workflows/frontend-tests.yml"
-  pull_request:
-    paths:
-      - "front/**"
-      - ".github/workflows/frontend-tests.yml"
+  workflow_call:
 
 jobs:
   frontend-tests:
@@ -29,4 +27,4 @@ jobs:
         if: always()
         with:
           name: frontend-report
-          path: frontend/report-frontend.xml
+          path: front/report-frontend.xml

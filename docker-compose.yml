@@ -4,8 +4,10 @@ services:
     build:
       context: .
       dockerfile: ./docker/nginx/Dockerfile
-      args:
-        VITE_API_URL: ${API_URL}
+    environment:
+      API_URL: ${API_URL}
+      ORCID_DOMAIN: ${ORCID_DOMAIN}
+      VITE_ORCID_CLIENT_ID: ${VITE_ORCID_CLIENT_ID}
     container_name: ordarv2-nginx
     volumes:
       - ./docker_data/nginx_logs:/var/log/nginx

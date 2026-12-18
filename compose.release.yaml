@@ -1,0 +1,19 @@
+services:
+  nginx:
+    image: ghcr.io/otelo-osu/ordarv2/nginx:${VERSION:-latest}
+  php:
+    image: ghcr.io/otelo-osu/ordarv2/php:${VERSION:-latest}
+  worker:
+    image: ghcr.io/otelo-osu/ordarv2/worker:${VERSION:-latest}
+  elastica-reindex:
+    image: ghcr.io/otelo-osu/ordarv2/elastica-reindex:${VERSION:-latest}
+  database:
+    image: ghcr.io/otelo-osu/ordarv2/database:${VERSION:-latest}
+  elasticsearch:
+    image: ghcr.io/otelo-osu/ordarv2/elasticsearch:${VERSION:-latest}
+  es-init:
+    image: ghcr.io/otelo-osu/ordarv2/es-init:${VERSION:-latest}
+  embedding:
+    image: ghcr.io/otelo-osu/ordarv2/embedding:${VERSION:-latest}
+  oai_api:
+    image: ghcr.io/otelo-osu/ordarv2/oai-api:${VERSION:-latest}
