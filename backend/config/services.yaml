@@ -17,7 +17,7 @@ parameters:
     app.embedding_url: '%env(string:EMBEDDING_URL)%'
     app.chatbot_url: '%env(string:CHATBOT_URL)%'
     app.rag_url: '%env(string:EMBEDDING_BASE_URL)%'
-    noreply: 'noreply@univ-lorraine.fr'
+    noreply: '%env(csv:NOREPLY)%'
     frontend_link: '%env(FRONTEND_LINK)%'
     admin_email: '%env(string:ADMIN_EMAIL)%'
     email_logo: 'http://localhost:5173/images/logo.png'

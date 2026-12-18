@@ -239,7 +239,7 @@ class MailService
     private function deliver(string $to, string $subject, string $html, ?string $text = null): void
     {
         $email = (new Email())
-            ->from($this->params->get('noreply'))
+            ->from($this->params->get('noreply')[0])
             ->to($to)
             ->subject($subject)
             ->html($html)

@@ -39,11 +39,6 @@ class RegisterDataciteHandler
             $this->updateSyncState($dataset, 'datacite', 'done');
         } catch (\Throwable $e) {
             $this->logger->error('DataCite registration failed for ' . $message->doi . ': ' . $e->getMessage(), ['exception' => $e, 'previous' => $e->getPrevious()?->getMessage()]);
-            try {
-                $this->mailService->sendDataCiteFailureAlert($message->doi, 'registration', $e->getMessage());
-            } catch (\Throwable $mailError) {
-                $this->logger->error('Could not send DataCite failure alert for ' . $message->doi, ['exception' => $mailError]);
-            }
             if ($dataset !== null) {
                 $this->updateSyncState($dataset, 'datacite', 'failed', $e->getMessage());
             }
@@ -77,7 +72,7 @@ class RegisterDataciteHandler
         }
 
         try {
-            $doiEndpoint = $_ENV['DATACITE_URL'] . 'dois';
+            $doiEndpoint = $_ENV['DATACITE_URL'] . 'dois/' . $doi;
             $landingPageUrl = $_ENV['FRONTEND_LINK'] . '/data/show/' . $dataset->getDOI(); // URL-encode the DOI for the landing page URL
 
             // Validate DOI and URL
@@ -88,8 +83,8 @@ class RegisterDataciteHandler
 
             // Send the request
             try{
-                $doiResponse = $this->httpClient->request('POST', $doiEndpoint, [
-                            'json' => [
+                $doiResponse = $this->httpClient->request('PUT', $doiEndpoint, [
+                    'json' => [
                         'data' => [
                             'type' => 'dois',
                             'attributes' => [
@@ -110,7 +105,7 @@ class RegisterDataciteHandler
             }
     
             // Check the response
-            if ($doiResponse->getStatusCode() !== 201) {
+            if (!in_array($doiResponse->getStatusCode(), [200, 201], true)) {
                 $body = $doiResponse->getContent(false);
                 $this->logger->error('Failed to register DOI with DataCite. Response: ' . $body);
                 throw new \RuntimeException('DataCite responded ' . $doiResponse->getStatusCode() . ': ' . $body);

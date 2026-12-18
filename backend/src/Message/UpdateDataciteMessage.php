@@ -2,7 +2,7 @@
 
 namespace App\Message;
 
-final class UpdateDataciteMessage
+final class UpdateDataciteMessage implements NotifiableJob
 {
     public function __construct(
         private readonly string $doi,
@@ -17,4 +17,9 @@ final class UpdateDataciteMessage
     public function getOutboxId(): int { return $this->outboxId; }
     public function getLinkedDoi(): ?string { return $this->linkedDoi; }
     public function isMajorVersion(): bool { return $this->isMajorVersion; }
+    public function shouldNotifyAuthor(): bool
+    {
+        return true; // false if the author shouldn't get an email for updates
+    }
+    public function getDatasetDoi(): string { return $this->doi; }
 }

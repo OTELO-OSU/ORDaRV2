@@ -51,11 +51,6 @@ class UpdateDataciteHandler
             $this->updateSyncState($dataset, 'datacite', 'done');
         } catch (\Throwable $e) {
             $this->logger->error('DataCite update failed for ' . $message->getDoi() . ': ' . $e->getMessage(), ['exception' => $e]);
-            try {
-                $this->mailService->sendDataCiteFailureAlert($message->getDoi(), 'update', $e->getMessage());
-            } catch (\Throwable $mailError) {
-                $this->logger->error('Could not send DataCite failure alert for ' . $message->getDoi(), ['exception' => $mailError]);
-            }
             if ($dataset !== null) {
                 $this->updateSyncState($dataset, 'datacite', 'failed', $e->getMessage());
             }
