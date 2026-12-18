@@ -46,21 +46,20 @@ class RegisterDataciteHandlerStateTest extends TestCase
         self::assertSame(['status' => 'done'], $state['mail']);
     }
 
-    public function testRegistrationFailureKeepsItsOwnState(): void
+   public function testRegistrationFailureKeepsItsOwnState(): void
     {
         $dataset = (new Dataset())->setDoi('10.1234/example');
         $repository = $this->createMock(DatasetRepository::class);
         $repository->method('findOneBy')->with(['DOI' => '10.1234/example'])->willReturn($dataset);
         $repository->expects(self::once())->method('save')->with($dataset, true);
-        $mail = $this->createMock(MailService::class);
-        $mail->expects(self::once())->method('sendDataCiteFailureAlert')->with('10.1234/example', 'registration', 'registration failed');
+
         $handler = $this->getMockBuilder(RegisterDataciteHandler::class)
             ->setConstructorArgs([
                 $repository,
                 $this->createStub(DataSetService::class),
                 $this->createStub(LoggerInterface::class),
                 $this->createStub(HttpClientInterface::class),
-                $mail,
+                $this->createStub(MailService::class),
             ])
             ->onlyMethods(['sendDatacite'])
             ->getMock();
