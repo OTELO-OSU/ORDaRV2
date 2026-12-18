@@ -19,7 +19,7 @@ class MailServiceTest extends TestCase
             new ParameterBag([
                 'kernel.project_dir' => sys_get_temp_dir(),
                 'frontend_link' => 'https://example.test',
-                'noreply' => 'noreply@example.test',
+                'noreply' => ['noreply@example.test'],
                 'admin_email' => 'admin@example.test',
             ]),
         );
@@ -118,7 +118,7 @@ class MailServiceTest extends TestCase
             new ParameterBag([
                 'kernel.project_dir' => sys_get_temp_dir(),
                 'frontend_link' => 'https://example.test',
-                'noreply' => 'noreply@example.test',
+                'noreply' => ['noreply@example.test'],
                 'admin_email' => 'first@example.test, second@example.test, first@example.test',
             ]),
         );

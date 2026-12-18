@@ -6,7 +6,6 @@ use App\Message\RegisterDataciteMessage;
 use App\Repository\DatasetRepository;
 use App\Service\DataSetService;
 use App\Service\DataCiteAuth;
-use App\Service\MailService;
 use App\Entity\Dataset;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -20,7 +19,7 @@ class RegisterDataciteHandler
     private DataSetService $datasetService;
     private HttpClientInterface $httpClient;
 
-    public function __construct(DatasetRepository $datasetRepository, DataSetService $dataSetService, LoggerInterface $logger, HttpClientInterface $httpClient, private MailService $mailService)
+    public function __construct(DatasetRepository $datasetRepository, DataSetService $dataSetService, LoggerInterface $logger, HttpClientInterface $httpClient)
     {
         $this->datasetRepository = $datasetRepository;
         $this->datasetService = $dataSetService;

@@ -5,7 +5,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use App\Repository\DatasetRepository;
 use App\Service\DataSetService;
 use App\Service\DataCiteAuth;
-use App\Service\MailService;
 use App\Entity\Dataset;
 use App\Message\UpdateDataciteMessage;
 use Psr\Log\LoggerInterface;
@@ -22,7 +21,7 @@ class UpdateDataciteHandler
     private EntityManagerInterface $entityManager;
     private const VERSION_RELATION_TYPES = ['IsNewVersionOf', 'IsPreviousVersionOf'];
 
-    public function __construct(DatasetRepository $datasetRepository, DataSetService $dataSetService, LoggerInterface $logger, HttpClientInterface $httpClient, EntityManagerInterface $entityManager, private MailService $mailService)
+    public function __construct(DatasetRepository $datasetRepository, DataSetService $dataSetService, LoggerInterface $logger, HttpClientInterface $httpClient, EntityManagerInterface $entityManager)
     {
         $this->datasetRepository = $datasetRepository;
         $this->datasetService = $dataSetService;

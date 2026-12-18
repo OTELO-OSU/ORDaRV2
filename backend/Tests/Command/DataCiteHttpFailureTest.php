@@ -17,6 +17,7 @@ use App\Service\SearchService;
 use Doctrine\ORM\EntityManagerInterface;
 use FOS\ElasticaBundle\Finder\PaginatedFinderInterface;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -53,7 +54,7 @@ class DataCiteHttpFailureTest extends TestCase
         $repo = $this->createMock(DatasetRepository::class);
         $repo->method('findOneBy')->willReturn($dataset);
         $repo->expects(self::once())->method('save')->with($dataset, true);
-        $handler = new RegisterDataciteHandler($repo, $this->xmlService(), $this->createStub(LoggerInterface::class), $this->dataciteClient(422, '{"errors":["bad XML"]}'), $this->createStub(MailService::class));
+        $handler = new RegisterDataciteHandler($repo, $this->xmlService(), $this->createStub(LoggerInterface::class), $this->dataciteClient(422, '{"errors":["bad XML"]}'));
         try {
             $handler(new RegisterDataciteMessage('10.1234/example'));
             self::fail('Expected DataCite request failure.');
@@ -64,7 +65,7 @@ class DataCiteHttpFailureTest extends TestCase
         }
     }
 
-    /** @dataProvider successStatusProvider */
+    #[DataProvider('successStatusProvider')]
     public function testRegistrationIsRetrySafe(int $status): void
     {
         // A retry after a lost answer hits an existing DOI: PUT must succeed with 200 as well as 201.
@@ -73,7 +74,7 @@ class DataCiteHttpFailureTest extends TestCase
         $repo->method('findOneBy')->willReturn($dataset);
         $repo->expects(self::once())->method('save')->with($dataset, true);
         $requests = [];
-        $handler = new RegisterDataciteHandler($repo, $this->xmlService(), $this->createStub(LoggerInterface::class), $this->dataciteClient($status, '{}', null, $requests), $this->createStub(MailService::class));
+        $handler = new RegisterDataciteHandler($repo, $this->xmlService(), $this->createStub(LoggerInterface::class), $this->dataciteClient($status, '{}', null, $requests));
 
         $handler(new RegisterDataciteMessage('10.1234/example'));
 
@@ -94,7 +95,7 @@ class DataCiteHttpFailureTest extends TestCase
         $repo = $this->createMock(DatasetRepository::class);
         $repo->method('findOneBy')->willReturn($dataset);
         $repo->expects(self::once())->method('save')->with($dataset, true);
-        $handler = new UpdateDataciteHandler($repo, $this->xmlService(), $this->createStub(LoggerInterface::class), $this->dataciteClient(422, '{"errors":["bad XML"]}'), $this->createStub(EntityManagerInterface::class), $this->createStub(MailService::class));
+        $handler = new UpdateDataciteHandler($repo, $this->xmlService(), $this->createStub(LoggerInterface::class), $this->dataciteClient(422, '{"errors":["bad XML"]}'), $this->createStub(EntityManagerInterface::class));
         try {
             $handler(new UpdateDataciteMessage('10.1234/example', 1));
             self::fail('Expected DataCite request failure.');
@@ -113,7 +114,7 @@ class DataCiteHttpFailureTest extends TestCase
         $client = new MockHttpClient(static function (): MockResponse {
             throw new \Symfony\Component\HttpClient\Exception\TransportException('Could not resolve host');
         });
-        $handler = new UpdateDataciteHandler($repo, $this->xmlService(), $this->createStub(LoggerInterface::class), $client, $this->createStub(EntityManagerInterface::class), $this->createStub(MailService::class));
+        $handler = new UpdateDataciteHandler($repo, $this->xmlService(), $this->createStub(LoggerInterface::class), $client, $this->createStub(EntityManagerInterface::class));
 
         $this->expectException(\Throwable::class);
         $this->expectExceptionMessage('Could not resolve host');
@@ -125,13 +126,32 @@ class DataCiteHttpFailureTest extends TestCase
         $dataset = (new Dataset())->setDoi('10.1234/example');
         $repo = $this->createMock(DatasetRepository::class);
         $repo->method('findOneBy')->willReturn($dataset);
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects(self::atLeastOnce())->method('error')
-            ->with(self::stringContains('DataCite registration failed for 10.1234/example'));
-        $handler = new RegisterDataciteHandler($repo, $this->xmlService(), $logger, $this->dataciteClient(422, '{"errors":["bad XML"]}'), $this->createStub(MailService::class));
 
-        $this->expectException(\RuntimeException::class);
-        $handler(new RegisterDataciteMessage('10.1234/example'));
+        $messages = [];
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->method('error')->willReturnCallback(
+            static function (string|\Stringable $message) use (&$messages): void {
+                $messages[] = (string) $message;
+            }
+        );
+
+        $handler = new RegisterDataciteHandler(
+            $repo,
+            $this->xmlService(),
+            $logger,
+            $this->dataciteClient(422, '{"errors":["bad XML"]}'),
+        );
+
+        try {
+            $handler(new RegisterDataciteMessage('10.1234/example'));
+            self::fail('Expected registration to fail.');
+        } catch (\RuntimeException $e) {
+            self::assertStringContainsString('422', $e->getMessage());
+            self::assertNotEmpty(
+                array_filter($messages, static fn (string $m) => str_contains($m, 'DataCite registration failed for 10.1234/example')),
+                'Handler did not log the registration failure. Logged: ' . implode(' | ', $messages)
+            );
+        }
     }
 
     public function testSuccessfulUpdateRecordsDone(): void
@@ -140,7 +160,7 @@ class DataCiteHttpFailureTest extends TestCase
         $repo = $this->createMock(DatasetRepository::class);
         $repo->method('findOneBy')->willReturn($dataset);
         $repo->expects(self::once())->method('save')->with($dataset, true);
-        $handler = new UpdateDataciteHandler($repo, $this->xmlService(), $this->createStub(LoggerInterface::class), $this->dataciteClient(200, '{}'), $this->createStub(EntityManagerInterface::class), $this->createStub(MailService::class));
+        $handler = new UpdateDataciteHandler($repo, $this->xmlService(), $this->createStub(LoggerInterface::class), $this->dataciteClient(200, '{}'), $this->createStub(EntityManagerInterface::class));
         $handler(new UpdateDataciteMessage('10.1234/example', 1));
         self::assertSame('done', $dataset->getSyncState()['datacite']['status']);
     }
