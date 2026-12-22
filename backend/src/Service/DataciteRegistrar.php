@@ -9,7 +9,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * Talks to DataCite about one DOI at a time. It works on a DOI and an XML string,
  * so it can serve both current datasets and old versions.
  */
-final class DataciteRegistrar
+class DataciteRegistrar
 {
     public function __construct(
         private HttpClientInterface $httpClient,
