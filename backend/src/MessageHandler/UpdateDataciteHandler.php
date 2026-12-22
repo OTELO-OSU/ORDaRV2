@@ -1,45 +1,45 @@
 <?php
 
 namespace App\MessageHandler;
-use Symfony\Component\Messenger\Attribute\AsMessageHandler;
-use App\Repository\DatasetRepository;
-use App\Service\DataSetService;
-use App\Service\DataCiteAuth;
+
 use App\Entity\Dataset;
+use App\Entity\DatasetVersioning;
 use App\Message\UpdateDataciteMessage;
-use Psr\Log\LoggerInterface;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
+use App\Repository\DatasetRepository;
+use App\Service\DataCiteAuth;
+use App\Service\DataciteRegistrar;
+use App\Service\DataSetService;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 #[AsMessageHandler]
 class UpdateDataciteHandler
 {
-    private DatasetRepository $datasetRepository;
-    private LoggerInterface $logger;
-    private DataSetService $datasetService;
-    private HttpClientInterface $httpClient;
-    private EntityManagerInterface $entityManager;
     private const VERSION_RELATION_TYPES = ['IsNewVersionOf', 'IsPreviousVersionOf'];
 
-    public function __construct(DatasetRepository $datasetRepository, DataSetService $dataSetService, LoggerInterface $logger, HttpClientInterface $httpClient, EntityManagerInterface $entityManager)
-    {
-        $this->datasetRepository = $datasetRepository;
-        $this->datasetService = $dataSetService;
-        $this->logger = $logger;
-        $this->httpClient = $httpClient;
-        $this->entityManager = $entityManager;
+    public function __construct(
+        private DatasetRepository $datasetRepository,
+        private DataSetService $datasetService,
+        private LoggerInterface $logger,
+        private HttpClientInterface $httpClient,
+        private EntityManagerInterface $entityManager,
+        private DataciteRegistrar $registrar,
+    ) {
     }
 
     public function __invoke(UpdateDataciteMessage $message): void
     {
         $dataset = $this->datasetRepository->findOneBy(['DOI' => $message->getDoi()]);
+        // Kept in syncState so a lost job can be rebuilt exactly (app:datacite:retry-failed)
+        $context = ['linkedDoi' => $message->getLinkedDoi(), 'isMajorVersion' => $message->isMajorVersion()];
         try {
             if ($dataset === null) {
                 throw new \RuntimeException('Dataset not found for DOI ' . $message->getDoi());
             }
             if ($message->isMajorVersion()) {
-                $datasetRepo = $this->entityManager->getRepository(\App\Entity\DatasetVersioning::class);
-                $oldDataset = $datasetRepo->findOneBy(['DOI' => $message->getLinkedDoi()]);
+                $oldDataset = $this->entityManager->getRepository(DatasetVersioning::class)->findOneBy(['DOI' => $message->getLinkedDoi()]);
                 if ($oldDataset === null) {
                     throw new \Exception('Old dataset not found for DOI: ' . $message->getLinkedDoi());
                 }
@@ -47,17 +47,17 @@ class UpdateDataciteHandler
             } else {
                 $this->updateDataciteVersion($dataset);
             }
-            $this->updateSyncState($dataset, 'datacite', 'done');
+            $this->updateSyncState($dataset, 'datacite', 'done', null, $context);
         } catch (\Throwable $e) {
             $this->logger->error('DataCite update failed for ' . $message->getDoi() . ': ' . $e->getMessage(), ['exception' => $e]);
             if ($dataset !== null) {
-                $this->updateSyncState($dataset, 'datacite', 'failed', $e->getMessage());
+                $this->updateSyncState($dataset, 'datacite', 'failed', $e->getMessage(), $context);
             }
-            throw $e; // relance -> Messenger applique le retry_strategy configuré
+            throw $e; // Messenger applies the retry strategy, JobFailureSubscriber sends the emails
         }
     }
 
-    private function updateSyncState(Dataset $dataset, string $key, string $status, ?string $errorMessage = null): void
+    private function updateSyncState(Dataset $dataset, string $key, string $status, ?string $errorMessage, array $context): void
     {
         $syncState = $dataset->getSyncState();
         $syncState[$key] = [
@@ -65,7 +65,7 @@ class UpdateDataciteHandler
             'updatedAt' => (new \DateTime())->format('c'),
             'error' => $errorMessage,
             'operation' => 'update',
-        ];
+        ] + $context;
         $dataset->setSyncState($syncState);
         $this->datasetRepository->save($dataset, true);
     }
@@ -124,6 +124,14 @@ class UpdateDataciteHandler
     private function updateDataciteVersion(Dataset $newDataset): void
     {
         $doi = $newDataset->getDoi();
+
+        if (!$this->registrar->isFindable($doi)) {
+            // Registration never succeeded: register now with the full metadata instead of failing with a 404
+            $this->registrar->publish($doi, $this->datasetService->generateXML($newDataset)->asXML());
+
+            return;
+        }
+
         $doiEndpoint = $_ENV['DATACITE_URL'] . 'dois/' . $doi;
 
         $versionRelations = $this->fetchVersionRelations($doi);

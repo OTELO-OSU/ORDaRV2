@@ -1,52 +1,72 @@
 <?php
 
 namespace App\MessageHandler;
-use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+
+use App\Entity\Dataset;
+use App\Entity\DatasetVersioning;
 use App\Message\RegisterDataciteMessage;
 use App\Repository\DatasetRepository;
+use App\Service\DataciteRegistrar;
 use App\Service\DataSetService;
-use App\Service\DataCiteAuth;
-use App\Entity\Dataset;
+use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
-use App\Exception\InternalErrorException;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
 class RegisterDataciteHandler
 {
-    private DatasetRepository $datasetRepository;
-    private LoggerInterface $logger;
-    private DataSetService $datasetService;
-    private HttpClientInterface $httpClient;
-
-    public function __construct(DatasetRepository $datasetRepository, DataSetService $dataSetService, LoggerInterface $logger, HttpClientInterface $httpClient)
-    {
-        $this->datasetRepository = $datasetRepository;
-        $this->datasetService = $dataSetService;
-        $this->logger = $logger;
-        $this->httpClient = $httpClient;
+    public function __construct(
+        private DatasetRepository $datasetRepository,
+        private DataSetService $datasetService,
+        private LoggerInterface $logger,
+        private DataciteRegistrar $registrar,
+        private EntityManagerInterface $entityManager,
+    ) {
     }
 
     public function __invoke(RegisterDataciteMessage $message): void
     {
-        $dataset = $this->datasetRepository->findOneBy(['DOI' => $message->doi]);
+        // The current version, or an old one that moved to the versioning table after an update
+        $dataset = $this->datasetRepository->findOneBy(['DOI' => $message->doi])
+            ?? $this->entityManager->getRepository(DatasetVersioning::class)->findOneBy(['DOI' => $message->doi]);
+
         try {
             if ($dataset === null) {
                 throw new \RuntimeException('Dataset not found for DOI ' . $message->doi);
             }
-            $this->sendDatacite($dataset);
+            $this->register($dataset);
             $this->updateSyncState($dataset, 'datacite', 'done');
         } catch (\Throwable $e) {
             $this->logger->error('DataCite registration failed for ' . $message->doi . ': ' . $e->getMessage(), ['exception' => $e, 'previous' => $e->getPrevious()?->getMessage()]);
             if ($dataset !== null) {
                 $this->updateSyncState($dataset, 'datacite', 'failed', $e->getMessage());
             }
-            throw $e;
+            throw $e; // Messenger applies the retry strategy, JobFailureSubscriber sends the emails
         }
     }
 
-    private function updateSyncState(Dataset $dataset, string $key, string $status, ?string $errorMessage = null): void
+    private function register(Dataset|DatasetVersioning $dataset): void
     {
+        $doi = $dataset->getDoi();
+        if (empty($doi)) {
+            throw new \RuntimeException('Dataset ' . $dataset->getId() . ' has no DOI.');
+        }
+
+        // Never overwrite a DOI that is already findable: update jobs keep it current,
+        // and an overwrite would remove the version links they added.
+        if ($this->registrar->isFindable($doi)) {
+            return;
+        }
+
+        $this->registrar->publish($doi, $this->datasetService->generateXML($dataset)->asXML());
+    }
+
+    private function updateSyncState(Dataset|DatasetVersioning $dataset, string $key, string $status, ?string $errorMessage = null): void
+    {
+        if (!$dataset instanceof Dataset) {
+            return; // old versions carry no sync state
+        }
+
         $syncState = $dataset->getSyncState();
         $syncState[$key] = [
             'status' => $status,
@@ -57,64 +77,5 @@ class RegisterDataciteHandler
         $syncState['dataciteRegistration'] = $syncState[$key];
         $dataset->setSyncState($syncState);
         $this->datasetRepository->save($dataset, true);
-    }
-
-    public function sendDatacite(Dataset $dataset): void
-    {
-        $authConfig = DataCiteAuth::getAuthConfig();
-        $doi = $dataset->getDoi();
-        $xml = $this->datasetService->generateXML($dataset)->asXML();
-
-        if (empty($_ENV['DATACITE_URL'])) {
-            $this->logger->error('DataCite API credentials are not properly configured.');
-            throw new InternalErrorException();
-        }
-
-        try {
-            $doiEndpoint = $_ENV['DATACITE_URL'] . 'dois/' . $doi;
-            $landingPageUrl = $_ENV['FRONTEND_LINK'] . '/data/show/' . $dataset->getDOI(); // URL-encode the DOI for the landing page URL
-
-            // Validate DOI and URL
-            if (empty($doi) || empty($landingPageUrl)) {
-                $this->logger->error('DOI or landing page URL is missing for dataset: ' . $dataset->getId());
-                throw new InternalErrorException();
-            }
-
-            // Send the request
-            try{
-                $doiResponse = $this->httpClient->request('PUT', $doiEndpoint, [
-                    'json' => [
-                        'data' => [
-                            'type' => 'dois',
-                            'attributes' => [
-                                'doi' => $doi,
-                                'event' => 'publish',
-                                'url' => $landingPageUrl,
-                                'xml' => base64_encode($xml), // Encode XML as base64 to safely include in JSON
-                            ],
-                        ],
-                    ],
-                    'auth_basic' => $authConfig,
-                    'timeout' => 30,
-                ]);
-
-            } catch (\Throwable $e) {
-                $this->logger->error('Failed to register DOI with DataCite: ' . $e->getMessage());
-                throw new \RuntimeException('DataCite request failed: ' . $e->getMessage(), 0, $e);
-            }
-    
-            // Check the response
-            if (!in_array($doiResponse->getStatusCode(), [200, 201], true)) {
-                $body = $doiResponse->getContent(false);
-                $this->logger->error('Failed to register DOI with DataCite. Response: ' . $body);
-                throw new \RuntimeException('DataCite responded ' . $doiResponse->getStatusCode() . ': ' . $body);
-            }
-
-        } catch (InternalErrorException $e) {
-            throw $e;
-        } catch (\Exception $e) {
-            $this->logger->error('Error communicating with DataCite API: ' . $e->getMessage());
-            throw $e;
-        }
     }
 }

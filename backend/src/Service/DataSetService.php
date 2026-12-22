@@ -26,6 +26,7 @@ use Elastica\Query\Term;
 use Elastica\Query;
 use App\Service\MailService;
 use App\Service\SearchService;
+use App\Service\DataciteRegistrar;
 use RuntimeException;
 use SimpleXMLElement;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -67,6 +68,7 @@ use Symfony\Component\Security\Core\Exception\AuthenticationException;
  * - rotateToken()            : Rotate an existing access token for a dataset, invalidating the old one
  * 
  * Private Methods:
+ * - ensureRegistered                 : Ensure a dataset DOI is registered and findable on DataCite
  * - metadataToText()                 : Convert structured metadata into plain text for embeddings
  * - createMetadata()                 : Normalize and extract metadata, user, and metadata vector
  * - generateDOI()                    : Generate a unique DOI identifier for a dataset
@@ -193,6 +195,7 @@ class DataSetService
         MessageBusInterface $bus,
         OutBoxStatusUpdater $outboxStatus,
         \Elastica\Client $client,
+        private DataciteRegistrar $registrar,
         private readonly ?EarthPortalAnnotatorService $earthPortal = null,
     ) {
         $this->em = $entityManager;
@@ -2000,8 +2003,20 @@ class DataSetService
         $oldDoi = $oldDataset->getDoi();
         $newDoi = $newDataset->getDoi();
 
+        // A version whose registration never succeeded would make the links below fail
+        $this->ensureRegistered($oldDataset);
+        $this->ensureRegistered($newDataset);
+
         $this->addRelatedIdentifierToDatacite($newDoi, $oldDoi, 'IsNewVersionOf');
         $this->addRelatedIdentifierToDatacite($oldDoi, $newDoi, 'IsPreviousVersionOf');
+    }
+
+    private function ensureRegistered(Dataset|DatasetVersioning $dataset): void
+    {
+        $doi = $dataset->getDoi();
+        if (!$this->registrar->isFindable($doi)) {
+            $this->registrar->publish($doi, $this->generateXML($dataset)->asXML());
+        }
     }
 
     /**
