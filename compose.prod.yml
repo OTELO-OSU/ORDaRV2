@@ -67,6 +67,7 @@ services:
     volumes:
       - ./uploads:/var/www/uploads:rw
       - ./docker_data/backend_logs:/var/www/backend/var/log:rw
+      - ./backend/config/jwt:/var/www/backend/config/jwt:ro
     env_file:
       - .env
     restart: unless-stopped

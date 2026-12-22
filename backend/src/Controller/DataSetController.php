@@ -1263,10 +1263,11 @@ final class DataSetController extends AbstractController
      * 
      * Expected JSON payload:
      * {
-     *   "status": "approved" | "rejected",
-     *   "reviewer": "Reviewer Name",
+     *   "status": "true" | "false",
+     *   "reviewer": "Reviewer Email",
      *   "message": "Optional message for authors"
      * }
+     * true for accepted and false for rejected
      * 
      * @param Request $request HTTP request containing review data
      * @param DatasetRepository $repo Dataset repository to find the dataset

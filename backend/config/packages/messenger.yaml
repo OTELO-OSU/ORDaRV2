@@ -1,5 +1,6 @@
 framework:
   messenger:
+    failure_transport: failed
     transports:
       async_datacite:
         dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
