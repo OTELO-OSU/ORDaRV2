@@ -47,6 +47,7 @@ class DataSetServiceTest extends TestCase
     private array $repoMap = [];
     private \Elastica\Client|MockObject $esClient;
     private \Elastica\Index|MockObject $esIndex;
+    private \App\Service\DataciteRegistrar|MockObject $dataciteRegistrar;
 
     protected function setUp(): void
     {
@@ -58,6 +59,7 @@ class DataSetServiceTest extends TestCase
         $this->mailService = $this->createMock(MailService::class);
         $this->searchService = $this->createMock(SearchService::class);
         $this->embeddingTokenService = $this->createMock(EmbeddingTokenService::class);
+        $this->dataciteRegistrar = $this->createMock(\App\Service\DataciteRegistrar::class);
         $this->bus = $this->createMock(\Symfony\Component\Messenger\MessageBusInterface::class);
         $this->bus->method('dispatch')->willReturnCallback(
             fn($message) => new Envelope($message)
@@ -117,7 +119,8 @@ class DataSetServiceTest extends TestCase
             $this->embeddingTokenService,
             $this->bus,
             $this->outboxStatus,
-            $this->esClient
+            $this->esClient,
+            $this->createMock(\App\Service\DataciteRegistrar::class)
         );
     }
 
@@ -228,7 +231,7 @@ class DataSetServiceTest extends TestCase
         );
         $this->service = new DataSetService(
             $this->em, $this->httpClient, $this->logger, $this->categoryRepo,
-            $this->finder, $this->mailService, $this->searchService, $this->embeddingTokenService, $this->bus, $this->outboxStatus, $this->esClient
+            $this->finder, $this->mailService, $this->searchService, $this->embeddingTokenService, $this->bus, $this->outboxStatus, $this->esClient, $this->dataciteRegistrar
         );
 
         $dataset = $this->service->createDatasetFromData(['title' => 'Unique title'], 1);

@@ -65,6 +65,7 @@ class DatasetContributorsTest extends TestCase
             $this->createStub(MailService::class), $this->createStub(SearchService::class),
             $this->createStub(EmbeddingTokenService::class), $bus,
             $this->createStub(OutBoxStatusUpdater::class), $this->createStub(\Elastica\Client::class),
+            $this->createStub(\App\Service\DataciteRegistrar::class)
         );
         $this->oldUploadDir = $_ENV['UPLOAD_DIR'] ?? null;
         $this->oldEmbeddingUrl = $_ENV['EMBEDDING_URL'] ?? null;

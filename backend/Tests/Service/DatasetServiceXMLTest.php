@@ -23,6 +23,7 @@ class DataSetServiceXmlTest extends TestCase
     private SearchService $searchService;
     private \Elastica\Client $esClient;
     private \Elastica\Index $esIndex;
+    private \App\Service\DataciteRegistrar $dataciteRegistrar;
 
     protected function setUp(): void
     {
@@ -37,6 +38,8 @@ class DataSetServiceXmlTest extends TestCase
         $this->esClient = $this->createMock(\Elastica\Client::class);
         $this->esClient->method('getIndex')->willReturn($this->esIndex);
 
+        $this->dataciteRegistrar = $this->createMock(\App\Service\DataciteRegistrar::class);
+
         $this->service = new DataSetService(
             $em,
             $this->createMock(HttpClientInterface::class),
@@ -48,7 +51,8 @@ class DataSetServiceXmlTest extends TestCase
             $this->createMock(EmbeddingTokenService::class),
             $this->createMock(\Symfony\Component\Messenger\MessageBusInterface::class),
             $this->createMock(\App\Service\OutBoxStatusUpdater::class),
-            $this->esClient
+            $this->esClient,
+            $this->dataciteRegistrar
         );
     }
 
@@ -238,7 +242,7 @@ class DataSetServiceXmlTest extends TestCase
             $this->createMock(PaginatedFinderInterface::class), $this->createMock(MailService::class),
             $this->searchService, $this->createMock(EmbeddingTokenService::class),
             $this->createMock(\Symfony\Component\Messenger\MessageBusInterface::class),
-            $this->createMock(\App\Service\OutBoxStatusUpdater::class), $this->esClient, $earthPortal
+            $this->createMock(\App\Service\OutBoxStatusUpdater::class), $this->esClient, $this->dataciteRegistrar, $earthPortal
         );
         $previousEnv = $_ENV;
         try {
@@ -401,7 +405,7 @@ class DataSetServiceXmlTest extends TestCase
             $this->createMock(PaginatedFinderInterface::class), $this->createMock(MailService::class),
             $this->searchService, $this->createMock(EmbeddingTokenService::class),
             $this->createMock(\Symfony\Component\Messenger\MessageBusInterface::class),
-            $this->createMock(\App\Service\OutBoxStatusUpdater::class), $this->esClient, $earthPortal
+            $this->createMock(\App\Service\OutBoxStatusUpdater::class), $this->esClient, $this->dataciteRegistrar, $earthPortal
         );
         $previousEnv = $_ENV;
         try {
