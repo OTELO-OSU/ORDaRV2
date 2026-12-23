@@ -299,13 +299,36 @@ These endpoints require `ROLE_ADMIN`.
 
 # Docker Installation
 
-The repository provides three root Compose configurations: `docker-compose.yml` for local development, `compose.pre-prod.yml` for pre-production, and `compose.prod.yml` for production. The default `docker compose` command from the repository root uses `docker-compose.yml`.
+There are two ways to install the project:
 
-1. Install Docker Engine and the Docker Compose plugin.
-2. Clone the repository and run commands from its root directory.
-3. Create the root `.env` file. Set the database, Elasticsearch, and embedding credentials and settings required by Compose, as well as the application secrets and integration credentials you use (for example, JWT, ORCID, DataCite, and OAI-PMH settings). Generate unique secrets; do not use example or development credentials in production.
+- **[Build your own images](#build-your-own-images):** recommended if you want to customize the project. Requires cloning the repository.
+- **[Install from pre-built images](#install-from-pre-built-images):** recommended if you want to use the project as is.
 
-For local development, the Compose interpolation variables include:
+## Build your own images
+
+The repository provides three root Compose files:
+
+| File | Use | Frontend address |
+|---|---|---|
+| `docker-compose.yml` | Local development | `http://127.0.0.1:57003` |
+| `compose.pre-prod.yml` | Pre-production | `http://127.0.0.1:57003` |
+| `compose.prod.yml` | Production | `http://127.0.0.1:57001` |
+
+### 1. Get the project
+
+Install Docker Engine and the Docker Compose plugin, then clone the repository. Run all commands from its root directory.
+
+### 2. Configure
+
+Create the root `.env` file:
+
+```bash
+cp .env.example .env
+```
+
+Set the database, Elasticsearch and embedding credentials, the application secrets and the integrations you use (JWT, ORCID, DataCite, OAI-PMH). Generate unique secrets, and do not use development credentials in production.
+
+For local development, the Compose variables include:
 
 ```dotenv
 POSTGRES_DB=YOUR_DB
@@ -318,27 +341,105 @@ EMBEDDING_MODEL_REVISION=YOUR_PINNED_MODEL_REVISION
 ELASTICSEARCH_BASE_URL=http://elasticsearch:9200
 ES_USER=embedding_svc
 API_URL=http://127.0.0.1:57003
+JWT_PASSPHRASE=GENERATE_A_LONG_RANDOM_SECRET
 ```
 
-Also configure application variables such as `APP_SECRET`, `DATABASE_URL`, `ELASTICSEARCH_URL`, `EMBEDDING_URL`, `MAILER_DSN`, `FRONTEND_LINK`, `UPLOAD_DIR`, the JWT key settings, and any enabled external integrations. Inside the Compose network, use service names (`database`, `elasticsearch`, `embedding`, and `mailer`) as hostnames. For local browser-facing URLs, use `http://127.0.0.1:57003`; `API_URL` is the frontend API origin, not a URL ending in `/api`.
+Also configure `APP_SECRET`, `DATABASE_URL`, `ELASTICSEARCH_URL`, `EMBEDDING_URL`, `MAILER_DSN`, `FRONTEND_LINK` and `UPLOAD_DIR`.
 
-The nginx image build receives `API_URL` as `VITE_API_URL`, `ORCID_DOMAIN` as `VITE_ORCID_DOMAIN`, and `VITE_ORCID_CLIENT_ID` as `VITE_ORCID_CLIENT_ID`. Set all three in the root `.env` to configure frontend ORCID login.
+Inside the Compose network, use service names as hostnames (`database`, `elasticsearch`, `embedding`, and `mailer` in development). `API_URL` is the frontend API origin and does not end in `/api`.
 
-4. Build and start the local stack from the repository root:
+The nginx image build receives `API_URL` as `VITE_API_URL`, `ORCID_DOMAIN` as `VITE_ORCID_DOMAIN`, and `VITE_ORCID_CLIENT_ID` as `VITE_ORCID_CLIENT_ID`. Set all three to configure frontend ORCID login.
+
+### 3. Start the development stack
 
 ```bash
 docker compose up -d --build
+docker compose exec php composer install
+docker compose exec php php bin/console lexik:jwt:generate-keypair
 ```
 
-The local frontend is at `http://127.0.0.1:57003`, Mailpit at `http://127.0.0.1:8025`, and Adminer at `http://127.0.0.1:8080`. The root Compose configuration bind-mounts local backend code; after the first start, install its PHP dependencies in the container:
+The frontend is at `http://127.0.0.1:57003`, Mailpit at `http://127.0.0.1:8025` and Adminer at `http://127.0.0.1:8080`.
+
+### Pre-production and production
+
+Create the JWT keys, then start the stack. For production:
 
 ```bash
-docker compose exec php composer install
+docker compose -f compose.prod.yml build
+docker compose -f compose.prod.yml run --rm --no-deps --user root -v "$PWD/backend/config/jwt:/var/www/backend/config/jwt" --entrypoint php php bin/console lexik:jwt:generate-keypair --skip-if-exists
+docker compose -f compose.prod.yml up -d
 ```
 
-Use `docker compose logs -f` to follow startup logs, `docker compose stop` to stop the services, and `docker compose up -d` to start them again. To use another deployment configuration, specify it explicitly, for example `docker compose -f compose.pre-prod.yml up -d --build`.
+For pre-production, replace `compose.prod.yml` with `compose.pre-prod.yml`.
 
-The OAI-PMH service starts with the full stack and is routed through nginx at `/oai`; it does not expose a separate host port in the root Compose configurations.
+### Development overrides
+
+`compose.override.yml` mounts the local backend code into the containers, so code changes apply without rebuilding the images. Docker Compose loads it automatically with `docker compose up`. It is **not** loaded when files are listed with `-f` or `COMPOSE_FILE`.
+
+### Useful commands
+
+```bash
+docker compose config    # show the final configuration
+docker compose logs -f   # follow the logs
+docker compose stop      # stop the services
+docker compose up -d     # start them again
+```
+
+For pre-production or production, add `-f <file>` after `docker compose`.
+
+The OAI-PMH service is served by nginx at `/oai`.
+
+## Install from pre-built images
+
+Requires Docker with Docker Compose, curl and OpenSSL, on Linux, macOS or WSL.
+
+### 1. Download the files
+
+```bash
+mkdir myapp && cd myapp
+BASE=https://raw.githubusercontent.com/<OWNER>/<REPO>/<TAG>
+
+for f in compose.prod.yml compose.release.yaml .env.example \
+         docker/elasticsearch/log4j2.properties; do
+  curl -fL --create-dirs -o "$f" "$BASE/$f"
+done
+
+mkdir -p backend/config/jwt uploads docker_data/{nginx_logs,backups,backend_logs,postgres,postgres_logs,elasticsearch,elasticsearch_logs,embedding_logs,oai_logs}
+```
+
+### 2. Configure
+
+```bash
+cp .env.example .env
+printf '\nCOMPOSE_FILE=compose.prod.yml:compose.release.yaml\n' >> .env
+printf 'VERSION=%s\n' "<VERSION>" >> .env
+printf 'JWT_PASSPHRASE=%s\n' "$(openssl rand -hex 32)" >> .env
+```
+
+Open `.env` and set your passwords and secrets. `MAILER_DSN` must point to a real mail server.
+
+### 3. Pull the images
+
+```bash
+docker compose pull
+```
+
+### 4. Create the JWT keys
+
+```bash
+docker compose run --rm --no-deps --entrypoint php php bin/console lexik:jwt:generate-keypair
+```
+
+The keys are saved in `backend/config/jwt/`. Keep them private.
+
+### 5. Start
+
+```bash
+docker compose up -d --no-build
+docker compose ps
+```
+
+The site listens on `http://127.0.0.1:57001`. Use a reverse proxy for outside access.
 
 # Backend console commands
 
