@@ -3,8 +3,12 @@ services:
     image: ghcr.io/otelo-osu/ordarv2/nginx:${VERSION:-latest}
   php:
     image: ghcr.io/otelo-osu/ordarv2/php:${VERSION:-latest}
+    volumes:
+      - ./backend/config/jwt:/var/www/backend/config/jwt    # no :ro, so keys can be generated
   worker:
     image: ghcr.io/otelo-osu/ordarv2/worker:${VERSION:-latest}
+    volumes:
+      - ./backend/config/jwt:/var/www/backend/config/jwt:ro
   elastica-reindex:
     image: ghcr.io/otelo-osu/ordarv2/elastica-reindex:${VERSION:-latest}
   database:

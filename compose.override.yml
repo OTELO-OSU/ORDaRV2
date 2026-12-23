@@ -1,0 +1,7 @@
+services:
+  php:
+    volumes:
+      - ./backend:/var/www/backend:rw
+  worker:
+    volumes:
+      - ./backend:/var/www/backend:rw

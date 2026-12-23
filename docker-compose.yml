@@ -25,7 +25,6 @@ services:
     image: ordarv2-php:latest
     container_name: ordarv2-php
     volumes:
-      - ./backend:/var/www/backend:rw
       - ./uploads:/var/www/uploads:rw
       - ./docker_data/backups:/var/www/backups:rw
       - ./docker_data/backend_logs:/var/www/backend/var/log:rw
@@ -58,7 +57,6 @@ services:
     environment:
       CONTAINER_ROLE: worker
     volumes:
-      - ./backend:/var/www/backend:rw
       - ./uploads:/var/www/uploads:rw
       - ./docker_data/backend_logs:/var/www/backend/var/log:rw
     env_file:

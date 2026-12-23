@@ -25,7 +25,6 @@ services:
     container_name: ordarv2-php
     image: ordarv2-php:latest 
     volumes:
-      - ./backend:/var/www/backend:rw
       - ./uploads:/var/www/uploads:rw
       - ./docker_data/backups:/var/www/backups:rw
       - ./docker_data/backend_logs:/var/www/backend/var/log:rw
@@ -62,9 +61,9 @@ services:
       CONTAINER_ROLE: worker
       TRUSTED_PROXIES: ${TRUSTED_PROXIES}
     volumes:
-      - ./backend:/var/www/backend:rw
       - ./uploads:/var/www/uploads:rw
       - ./docker_data/backend_logs:/var/www/backend/var/log:rw
+      - ./backend/config/jwt:/var/www/backend/config/jwt:ro
     env_file:
       - .env
     restart: unless-stopped
